@@ -604,7 +604,7 @@ function evHTML(w){
  return svg(s)}
 
 // --- 📷 pozele trimise de tine: aceeași poză, peste ea doar stratul care stinge stopurile și cel care le face să strălucească ---
-function phHTML(w){var pos={ph1:'center 62%',ph2:'center 64%',ph3:'center 46%',ph4:'center 40%',ph5:'center 60%',ph6:'center 62%',ph7:'center 58%',ph8:'center 60%',ph9:'center 55%'}[w]||'center';
+function phHTML(w){var pos={ph1:'center 62%',ph2:'center 64%',ph3:'center 46%',ph4:'center 40%',ph5:'center 50%',ph6:'center 50%',ph7:'center 50%',ph8:'center 50%',ph9:'center 50%'}[w]||'center';
  function L(f,c){return '<i class="phl'+(c?' '+c:'')+'" style="background-image:url('+f+');background-position:'+pos+'"></i>'}
  return '<div class="phb">'+L(w+'.jpg')+L(w+'d.png','phd')+L(w+'g.png','phg')+'</div>'}
 function bgHTML(w){var s='',i;if(w.indexOf('ph')===0)return phHTML(w);if(w.indexOf('fut')===0)return futHTML(w);if(w.indexOf('real')===0)return realHTML(w);if(w.indexOf('ev')===0)return evHTML(w);
