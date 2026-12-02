@@ -147,6 +147,11 @@ body.pv #pausebox,body.pv #chgbox,body.pv #waitbar,body.pv #cashbox,body.pv #bon
 /* 30.11 · mod ușor pentru browserul mașinii (Tesla închide pagina când memoria video se umple): fără blur pe fundal,
    fără umbre animate (drop-shadow / brightness), luciul de pe text oprit; pulsul și „respirația” rămân, doar din transparență */
 html.car *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.car *:not(.phd):not(.phg):not(.tl):not(.tlg):not(#slide){animation-play-state:paused!important}
+html.car #wbg .phg{mix-blend-mode:normal!important}
+html.car #wbg .phd,html.car #wbg .phg,html.car .tl,html.car .tlg{will-change:opacity}
+html.car #wbg .phb{-webkit-mask-image:none!important;mask-image:none!important}
+#crashj{position:fixed;left:2vw;bottom:2vw;z-index:99;max-width:60vw;background:rgba(2,6,23,.92);border:2px solid #f59e0b;border-radius:14px;padding:12px 16px;color:#fde68a;font:600 15px/1.4 system-ui,sans-serif;display:none}#crashj b{color:#fff}
 html.car #wbg .phbg{display:none!important}
 html.car #wbg .carw img{animation:none!important;filter:none!important}
 html.car #wbg .glow{animation-name:breatheO!important}
@@ -231,7 +236,7 @@ function mqStart(){if(PREVIEW)return;var go=function(){if(!window.mqtt)return;mq
  if(window.mqtt)go();else{var sc=document.createElement('script');sc.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=go;document.head.appendChild(sc)}}
 async function takeMq(b64){try{var d=await dec(b64);if(d&&d.z)d=await inflate(d.z);var at=Math.min(d.at||Date.now(),Date.now());if(at<=lastMsgAt)return;lastMsgAt=at;cur=d;curRecv=at;draw()}catch(e){}}
 function mqPub(sub,b64){mqC.forEach(function(c){try{if(c.connected)c.publish('diq/'+topic+sub,b64)}catch(e){}})}
-async function poll(){try{var r=await fetch(RELAY+topic+'/json?poll=1&since=12h',{cache:'no-store'});var tx=await r.text();
+async function poll(){try{var r=await fetch(RELAY+topic+'/json?poll=1&since=latest',{cache:'no-store'});var tx=await r.text();
  var ls=tx.trim().split('\n').filter(Boolean);if(ls.length)await take(JSON.parse(ls[ls.length-1]),false);else if(!cur)$('err').textContent='DRIVE IQ · conectat la releu · aștept prima ofertă / cursă din telefon'}catch(e){}}
 function listen(){if(es)es.close();es=new EventSource(RELAY+topic+'/sse');es.onmessage=function(ev){try{take(JSON.parse(ev.data),true)}catch(e){}};
  es.onerror=function(){if(mqUp())return;$('err').textContent='DRIVE IQ · fără internet în mașină – reîncerc…'}}
@@ -708,10 +713,10 @@ function wcvFrame(kind){var cv=$('wcv'),c=cv.getContext('2d'),W=cv.width,H=cv.he
   c.fillStyle='#e2e8f0';c.beginPath();c.moveTo(0,H*.83);c.bezierCurveTo(W*.2,H*.77,W*.37,H*.87,W*.55,H*.8);c.bezierCurveTo(W*.73,H*.74,W*.87,H*.83,W,H*.79);c.lineTo(W,H);c.lineTo(0,H);c.fill();
   c.fillStyle='#0b1324';[[.1,.19],[.16,.13],[.78,.23],[.85,.16],[.91,.12]].forEach(function(t){c.beginPath();c.moveTo(W*t[0],H*(.83-t[1]));c.lineTo(W*t[0]-W*.024,H*.83);c.lineTo(W*t[0]+W*.024,H*.83);c.fill()});
   c.fillStyle='rgba(255,255,255,.9)';for(i=0;i<wcvP.length;i++){p=wcvP[i];p.y+=p.v;p.p+=.02;p.x+=Math.sin(p.p)*.3;if(p.y>H+5){p.y=-5;p.x=R(0,W)}c.globalAlpha=.4+p.r/(W*.005)*.5;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1}}
-function wcvLoop(t){wcvRAF=0;if(fullMode!=='wall'||!WALLS[wcvKind])return;if(!wallAnim){return}
+function wcvLoop(t){wcvRAF=0;if(fullMode!=='wall'||!WALLS[wcvKind])return;if(!wallAnim||LITE()){return}
  if(t-wcvLast>(CAR&&document.documentElement.classList.contains('car')?90:33)){wcvLast=t;try{wcvFrame(wcvKind)}catch(e){}}wcvRAF=requestAnimationFrame(wcvLoop)}
 function wcvStart(){var cv=$('wcv');if(!WALLS[wcvKind]){cv.style.display='none';return}cv.style.display='block';
- if(!wcvP.length||cv.width!==(cv.clientWidth||innerWidth))wcvInit(wcvKind);if(!wallAnim){try{wcvFrame(wcvKind)}catch(e){}return}if(!wcvRAF)wcvRAF=requestAnimationFrame(wcvLoop)}
+ if(!wcvP.length||cv.width!==(cv.clientWidth||innerWidth))wcvInit(wcvKind);if(!wallAnim||LITE()){try{wcvFrame(wcvKind)}catch(e){}return}if(!wcvRAF)wcvRAF=requestAnimationFrame(wcvLoop)}
 // --- elementele de peste wallpaper ---
 var WDEF='brand.1.2,clk.5.3,dat.5.2,wx.5.2',wlayKey='',wEls={};
 var WMONEY={a:1,ph:1,g:1,last:1,hrs:1,gb:1,vs:1,hab:1,best:1,plat:1,cash:1,kwh:1,wk:1,prof:1,tax:1,mon:1};
@@ -816,5 +821,17 @@ var bootAt=Date.now(),errN=0;function LITE(){return document.documentElement.cla
 setInterval(function(){if(PREVIEW||!topic)return;try{var busy=(cur&&(cur.o||cur.bon))||bonState||document.hidden===false&&$('qrbox')&&$('qrbox').style.display==='flex';
  var pm=performance&&performance.memory,mem=pm&&pm.jsHeapSizeLimit?pm.usedJSHeapSize/pm.jsHeapSizeLimit:0;
  if(!busy&&(Date.now()-bootAt>(LITE()?20:40)*60000||mem>(LITE()?.35:.45)||errN>40)){save('diqRl',String(Date.now()));location.reload()}}catch(e){}},60000);
+// 02.12: jurnal de închideri. La fiecare 10 s se notează starea paginii; dacă pagina dispare fără să se închidă normal
+// (browserul mașinii a închis-o), la următoarea deschidere apare un rând cu ora, după cât timp și ce era pe ecran.
+(function(){if(PREVIEW)return;var hb=null,rl=+(load('diqRl')||0),cl=load('diqHbC');try{hb=JSON.parse(load('diqHb')||'null')}catch(e){}
+ var J=[];try{J=JSON.parse(load('diqCrash')||'[]')}catch(e){J=[]}
+ if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){J.push(hb);J=J.slice(-8);save('diqCrash',JSON.stringify(J))}
+ save('diqHbC','0');
+ function beat(){try{var pm=performance&&performance.memory;save('diqHb',JSON.stringify({t:Date.now(),up:Math.round((Date.now()-bootAt)/60000),m:fullMode||'căsuțe',w:wallKey||'',o:!!(cur&&cur.o),mb:pm?Math.round(pm.usedJSHeapSize/1048576):0}))}catch(e){}}
+ beat();setInterval(beat,10000);
+ addEventListener('pagehide',function(){save('diqHbC','1')});addEventListener('beforeunload',function(){save('diqHbC','1')});
+ if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){var e=document.createElement('div');e.id='crashj';
+  e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')}).join('<br>')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
+  document.body.appendChild(e);e.style.display='block';e.onclick=function(){e.remove()};setTimeout(function(){try{e.remove()}catch(x){}},25000)}})();
 if(PREVIEW){document.body.classList.add('pv');$('pair').style.display='none';$('wrap').style.display='flex'}else start(decodeURIComponent(location.hash.slice(1))||load('diq')||'');
 </script></body></html>
