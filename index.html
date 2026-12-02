@@ -147,9 +147,10 @@ body.pv #pausebox,body.pv #chgbox,body.pv #waitbar,body.pv #cashbox,body.pv #bon
 /* 30.11 · mod ușor pentru browserul mașinii (Tesla închide pagina când memoria video se umple): fără blur pe fundal,
    fără umbre animate (drop-shadow / brightness), luciul de pe text oprit; pulsul și „respirația” rămân, doar din transparență */
 html.car *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.car *:not(.phd):not(.phg):not(.tl):not(.tlg):not(#slide){animation-play-state:paused!important}
+html.car *:not(#slide){animation-play-state:paused!important}
 html.car #wbg .phg{mix-blend-mode:normal!important}
-html.car #wbg .phd,html.car #wbg .phg,html.car .tl,html.car .tlg{will-change:opacity}
+html.car #wbg .phd,html.car .tl{animation:none!important;opacity:calc(var(--pi,.7)*.75)!important}
+html.car #wbg .phg,html.car .tlg{animation:none!important;opacity:calc(var(--pi,.7)*.45)!important}
 html.car #wbg .phb{-webkit-mask-image:none!important;mask-image:none!important}
 #crashj{position:fixed;left:2vw;bottom:2vw;z-index:99;max-width:60vw;background:rgba(2,6,23,.92);border:2px solid #f59e0b;border-radius:14px;padding:12px 16px;color:#fde68a;font:600 15px/1.4 system-ui,sans-serif;display:none}#crashj b{color:#fff}
 html.car #wbg .phbg{display:none!important}
@@ -207,6 +208,7 @@ var code=null,key=null,topic=null,es=null,cur=null,curRecv=0,lastId=null,lastMsg
 function norm(s){return(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(.{4})(.{4})(.{4}).*$/,'$1-$2-$3')}
 function sha(s){return crypto.subtle.digest('SHA-256',enc.encode(s))}
 function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
+var diqEv='pornire',diqT0=Date.now();function EV(x){diqEv=x+' la '+Math.round((Date.now()-diqT0)/1000)+' s'}
 function save(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function showPair(msg){$("chg").style.display="none";$('wrap').style.display='none';$('pair').style.display='flex';$('perr').textContent=msg||'';$('err').style.display='none'}
@@ -231,14 +233,14 @@ async function take(m,live){if(!m||m.event!=='message'||m.id===lastId)return;
 var MQ=(new URLSearchParams(location.search).get('mq')||'wss://broker.emqx.io:8084/mqtt,wss://broker.hivemq.com:8884/mqtt').split(','),mqC=[];
 function mqUp(){return mqC.some(function(c){return c.connected})}
 function mqStart(){if(PREVIEW)return;var go=function(){if(!window.mqtt)return;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
- MQ.forEach(function(u){try{var cl=mqtt.connect(u,{clientId:'diqp'+Math.random().toString(36).slice(2,10),clean:true,reconnectPeriod:20000,connectTimeout:10000,keepalive:60});
-  cl.on('connect',function(){cl.subscribe('diq/'+topic)});cl.on('message',function(t,p){if(t==='diq/'+topic)takeMq(p.toString())});cl.on('error',function(){});mqC.push(cl)}catch(e){}})};
+ (LITE()?MQ.slice(0,1):MQ).forEach(function(u){try{var cl=mqtt.connect(u,{clientId:'diqp'+Math.random().toString(36).slice(2,10),clean:true,reconnectPeriod:20000,connectTimeout:10000,keepalive:60});
+  cl.on('connect',function(){EV('mqtt conectat');cl.subscribe('diq/'+topic)});cl.on('message',function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p.toString())}});cl.on('error',function(){});mqC.push(cl)}catch(e){}})};
  if(window.mqtt)go();else{var sc=document.createElement('script');sc.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=go;document.head.appendChild(sc)}}
 async function takeMq(b64){try{var d=await dec(b64);if(d&&d.z)d=await inflate(d.z);var at=Math.min(d.at||Date.now(),Date.now());if(at<=lastMsgAt)return;lastMsgAt=at;cur=d;curRecv=at;draw()}catch(e){}}
 function mqPub(sub,b64){mqC.forEach(function(c){try{if(c.connected)c.publish('diq/'+topic+sub,b64)}catch(e){}})}
 async function poll(){try{var r=await fetch(RELAY+topic+'/json?poll=1&since=latest',{cache:'no-store'});var tx=await r.text();
  var ls=tx.trim().split('\n').filter(Boolean);if(ls.length)await take(JSON.parse(ls[ls.length-1]),false);else if(!cur)$('err').textContent='DRIVE IQ · conectat la releu · aștept prima ofertă / cursă din telefon'}catch(e){}}
-function listen(){if(es)es.close();es=new EventSource(RELAY+topic+'/sse');es.onmessage=function(ev){try{take(JSON.parse(ev.data),true)}catch(e){}};
+function listen(){if(es)es.close();es=new EventSource(RELAY+topic+'/sse');es.onmessage=function(ev){EV('mesaj ntfy');try{take(JSON.parse(ev.data),true)}catch(e){}};
  es.onerror=function(){if(mqUp())return;$('err').textContent='DRIVE IQ · fără internet în mașină – reîncerc…'}}
 var lmap=null,layer=null,mapKey='',geoC={};
 // 4.9.98: căutarea adreselor pornește din orașul tău (locația telefonului), nu doar din București
@@ -250,7 +252,7 @@ function INBUC(){var c=GC();return !!c&&c[0]>44.2&&c[0]<44.7&&c[1]>25.8&&c[1]<26
 function geo(q){if(geoC[q])return Promise.resolve(geoC[q]);
  return fetch('https://photon.komoot.io/api/?limit=1&'+BIAS()+'q='+encodeURIComponent(INBUC()?q.replace(/Bucharest/ig,'București'):q)).then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];if(!f)throw 0;var c=[f.geometry.coordinates[1],f.geometry.coordinates[0]];geoC[q]=c;return c})}
 function showMap(a1,a2){var box=$('mapbox');if(!window.L||!a1||!a2){box.style.display='none';$('wrap').classList.remove('withmap');return}
- box.style.display='block';$('wrap').classList.add('withmap');if(!lmap){lmap=L.map('map',{zoomControl:false,attributionControl:true});lmap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(lmap);lmap.setView(MAPC(),MAPZ(12))}
+ box.style.display='block';$('wrap').classList.add('withmap');EV('hartă ofertă');if(!lmap){lmap=L.map('map',{zoomControl:false,attributionControl:true});lmap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(lmap);lmap.setView(MAPC(),MAPZ(12))}
  setTimeout(function(){lmap.invalidateSize()},50);var k=a1+'|'+a2;if(k===mapKey)return;mapKey=k;$('minfo').textContent='caut adresele…';
  Promise.all([geo(a1),geo(a2)]).then(function(p){if(k!==mapKey)return;if(layer)layer.remove();layer=L.layerGroup().addTo(lmap);
   L.circleMarker(p[0],{radius:11,color:'#fff',weight:3,fillColor:'#22c55e',fillOpacity:1}).addTo(layer);L.circleMarker(p[1],{radius:11,color:'#fff',weight:3,fillColor:'#ef4444',fillOpacity:1}).addTo(layer);
@@ -279,7 +281,7 @@ $('bclip').onclick=function(){manual=!manual;draw()};$('full').onclick=function(
 var wx=null,wxAt=0,wxLoc='';
 function WXI(c){var w=WX[c.weather_code]||['🌡',''];if(c.is_day===0){if(c.weather_code===0)w=['🌙','senin'];else if(c.weather_code<=2)w=['☁',w[1]]}return w}
 var WX={0:['☀','senin'],1:['🌤','mai mult senin'],2:['⛅','parțial noros'],3:['☁','noros'],45:['🌫','ceață'],48:['🌫','ceață'],51:['🌦','burniță'],53:['🌦','burniță'],55:['🌧','burniță'],61:['🌦','ploaie slabă'],63:['🌧','ploaie'],65:['🌧','ploaie puternică'],66:['🌧','ploaie înghețată'],67:['🌧','ploaie înghețată'],71:['🌨','ninsoare slabă'],73:['🌨','ninsoare'],75:['❄','ninsoare puternică'],77:['🌨','ninsoare'],80:['🌦','averse'],81:['🌧','averse'],82:['⛈','averse puternice'],85:['🌨','averse de ninsoare'],86:['🌨','averse de ninsoare'],95:['⛈','furtună'],96:['⛈','furtună cu grindină'],99:['⛈','furtună cu grindină']};
-function loadWx(loc){if(!loc)loc=GC();if(!loc||loc.length!==2)return;var la=loc[0],lo=loc[1],k=la+','+lo;if(wx&&k===wxLoc&&Date.now()-wxAt<15*60000)return;wxLoc=k;wxAt=Date.now();
+function loadWx(loc){if(!loc)loc=GC();if(!loc||loc.length!==2)return;var la=loc[0],lo=loc[1],k=la+','+lo;if(wx&&k===wxLoc&&Date.now()-wxAt<15*60000)return;EV('vreme');wxLoc=k;wxAt=Date.now();
  fetch('https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=2')
  .then(function(r){return r.json()}).then(function(j){wx=j;drawWx()}).catch(function(){})}
 function drawWx(){if(cur)draw()}
@@ -380,7 +382,7 @@ var omap=null,olayer=null,omKey='';
 function geoP(q){return fetch('https://photon.komoot.io/api/?limit=1&'+BIAS()+'q='+encodeURIComponent(INBUC()?q+', București':q)).then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];if(!f)throw 0;
  var pr=f.properties||{};return {c:[f.geometry.coordinates[1],f.geometry.coordinates[0]],z:pr.district||pr.locality||pr.suburb||pr.city||''}})}
 var geoPC={};function geoPc(q){if(geoPC[q])return Promise.resolve(geoPC[q]);return geoP(q).then(function(r){geoPC[q]=r;return r})}
-function drawOMap(hs){if(!window.L)return;if(!omap){omap=L.map('omap',{zoomControl:false,attributionControl:true});omap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(omap);omap.setView(MAPC(),MAPZ(11))}
+function drawOMap(hs){if(!window.L)return;EV('hartă curse');if(!omap){omap=L.map('omap',{zoomControl:false,attributionControl:true});omap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(omap);omap.setView(MAPC(),MAPZ(11))}
  setTimeout(function(){omap.invalidateSize()},60);var pts=hs.filter(function(h){return h.a}).slice(-12),k=pts.map(function(h){return h.a+h.k}).join('|');if(k===omKey)return;omKey=k;
  if(!pts.length){$('ominfo').textContent='📍 nicio ofertă cu adresă în ultima oră';if(olayer)olayer.remove();return}
  Promise.all(pts.map(function(h){return geoPc(h.a).then(function(r){return {r:r,h:h}}).catch(function(){return null})})).then(function(res){if(k!==omKey)return;if(olayer)olayer.remove();olayer=L.layerGroup().addTo(omap);
@@ -827,11 +829,11 @@ setInterval(function(){if(PREVIEW||!topic)return;try{var busy=(cur&&(cur.o||cur.
  var J=[];try{J=JSON.parse(load('diqCrash')||'[]')}catch(e){J=[]}
  if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){J.push(hb);J=J.slice(-8);save('diqCrash',JSON.stringify(J))}
  save('diqHbC','0');
- function beat(){try{var pm=performance&&performance.memory;save('diqHb',JSON.stringify({t:Date.now(),up:Math.round((Date.now()-bootAt)/60000),m:fullMode||'căsuțe',w:wallKey||'',o:!!(cur&&cur.o),mb:pm?Math.round(pm.usedJSHeapSize/1048576):0}))}catch(e){}}
- beat();setInterval(beat,10000);
+ function beat(){try{var pm=performance&&performance.memory;save('diqHb',JSON.stringify({t:Date.now(),up:Math.round((Date.now()-bootAt)/60000),m:fullMode||'căsuțe',w:wallKey||'',o:!!(cur&&cur.o),ev:diqEv,mb:pm?Math.round(pm.usedJSHeapSize/1048576):0}))}catch(e){}}
+ beat();setInterval(beat,5000);
  addEventListener('pagehide',function(){save('diqHbC','1')});addEventListener('beforeunload',function(){save('diqHbC','1')});
  if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){var e=document.createElement('div');e.id='crashj';
-  e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')}).join('<br>')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
+  e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')}).join('<br>')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
   document.body.appendChild(e);e.style.display='block';e.onclick=function(){e.remove()};setTimeout(function(){try{e.remove()}catch(x){}},25000)}})();
 if(PREVIEW){document.body.classList.add('pv');$('pair').style.display='none';$('wrap').style.display='flex'}else start(decodeURIComponent(location.hash.slice(1))||load('diq')||'');
 </script></body></html>
