@@ -733,7 +733,8 @@ function phFit(){var b=document.querySelector('#wbg .phb'),bg=document.querySele
 addEventListener('resize',function(){try{phFit()}catch(e){}});
 function phHTML(w){var pos={ph1:'center 62%',ph2:'center 64%',ph3:'center 46%',ph4:'center 40%',ph5:'center 50%',ph6:'center 50%',ph7:'center 50%',ph8:'center 50%',ph9:'center 50%'}[w]||'center';
  function L(f,c){return '<i class="phl'+(c?' '+c:'')+'" style="background-image:url('+f+');background-position:'+pos+'"></i>'}
- return '<i class="phbg" style="background-image:url('+w+'.jpg)"></i><div class="phb">'+L(w+'.jpg')+L(w+'d.png','phd')+L(w+'g.png','phg')+'</div>'}
+ var J=w+(CAR?'s':'')+'.jpg';/* 03.12: în mașină poza mică (1280 px) – mai puțină memorie */
+ return (CAR?'':'<i class="phbg" style="background-image:url('+w+'.jpg)"></i>')+'<div class="phb">'+L(J)+L(w+'d.png','phd')+L(w+'g.png','phg')+'</div>'}
 function bgHTML(w){var s='',i;if(w==='real1')w='real2';if(w.indexOf('ph')===0)return phHTML(w);if(w.indexOf('fut')===0)return futHTML(w);if(w.indexOf('real')===0)return realHTML(w);if(w.indexOf('ev')===0)return evHTML(w);
  switch(w){
  case 'car':return '<div class="carw"><img src="car.png" alt=""><div class="glow soft"></div></div>';
