@@ -225,7 +225,7 @@ html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:runni
 <div class="ov" id="qrbox"><div class="q1">Și tu ești șofer? Scanează 🙂</div><div id="qr"></div><div class="q2">DRIVE IQ · asistentul șoferului de ridesharing · atinge ca să închizi</div></div>
 <canvas id="confetti"></canvas><div id="conftxt"></div>
 <div id="ticker"><span id="tks"></span></div><div id="phs"></div>
-<div id="rbar"><button id="rpz">⏸</button><button id="rhide">🙈</button><button id="rscr">🖼</button><button id="rchg">🔌</button><button id="rqr">🔲</button><button id="rlay">🧩</button></div>
+<div id="rbar"><button id="rpz">⏸</button><button id="rhide">🙈</button><button id="rscr">🖼</button><button id="rchg">🔌</button><button id="rqr">🔲</button><button id="rpro">📺</button><button id="rlay">🧩</button></div>
 <div id="laybar"><button id="lprev">◀</button><button id="lnext">▶</button><button id="lwide">⤢</button><button id="lreset">↺</button><button id="lok">✓</button><span>atinge o căsuță</span></div>
 <div id="toast"></div>
 <script>
@@ -365,7 +365,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);
  var useB=live&&cf.ob!==false,obE=$('ob');if(obE)obE.style.display=useB?'block':'none';if(useB&&obE){try{obDraw(o,t,!ride||!!cf.rs)}catch(e){}}
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
- promoOn(live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride)?{}:cf,t,!!d.ride);
+ promoOn(live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride)?{}:(promoLive&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
  if(live){box.style.display=useB?'none':'flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
   var sums=!ride||cf.rs;$('oh').textContent=sums&&o.h?o.h+' lei/oră':'';$('od').textContent=o.d+' km';$('of').textContent=sums?o.f+' lei':'';
   show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false&&!useB)showMap(o.a1,o.a2);else showMap(null,null)}
@@ -478,7 +478,10 @@ $('rscr').onclick=function(){var L1=['tiles','wall'].concat(slideN()?['slides']:
  toast({tiles:'🔲 Căsuțe',wall:'🖼 Wallpaper',slides:'📷 Pozele tale',clip:'🎬 Clip',logo:'⚡ Logo'}[localIdle||cfi]);draw()};
 $('rlay').onclick=function(){layOn=!layOn;$('laybar').style.display=layOn?'flex':'none';if(!layOn&&laySel){$(laySel).classList.remove('sel');laySel=null}if(layOn){localIdle='';toast('🧩 Alege o căsuță')}draw()};
 $('rchg').onclick=function(){chgAt=Date.now();save('diqChg',String(chgAt));draw()};$('chgbox').onclick=function(){chgAt=0;save('diqChg',null);draw()};
-$('rqr').onclick=function(){openQr()};$('qrbox').onclick=function(){$('qrbox').style.display='none'};
+$('rqr').onclick=function(){openQr()};
+// 03.12: 📺 = prezentarea DRIVE IQ pornită de aici (ex. live pe TikTok), peste setarea din telefon; încă o atingere o oprește
+var promoLive=false;try{promoLive=localStorage.getItem('diqPromoLive')==='1'}catch(e){}
+$('rpro').onclick=function(){promoLive=!promoLive;try{localStorage.setItem('diqPromoLive',promoLive?'1':'0')}catch(e){}$('rpro').className=promoLive?'on':'';toast(promoLive?'📺 Prezentarea DRIVE IQ pornită':'Prezentarea oprită');try{draw()}catch(e){}};$('qrbox').onclick=function(){$('qrbox').style.display='none'};
 $('rpz').onclick=function(){var b=$('rpz'),x=(cur&&cur.x)||{},paused=!!x.pause,c=paused?'resume':'pause';
  if(pzState!=='confirm'){pzState='confirm';b.className='warn';b.textContent=paused?'▶ Reiau tura?':'☕ Pun pauză?';toast('Atinge din nou ca să confirmi');clearTimeout(pzTimer);pzTimer=setTimeout(function(){pzState='';draw()},5000);return}
  pzState='sent';b.textContent='…';sendCmd(c).then(function(){toast(paused?'▶ Tura se reia…':'⏸ Tura intră pe pauză…')}).catch(function(){toast('Nu am putut trimite')});clearTimeout(pzTimer);pzTimer=setTimeout(function(){pzState='';draw()},4000)};
@@ -541,7 +544,7 @@ function drawX(d,cf,t,live,ride,o,age){var x=d.x||{},now=Date.now(),since=now-cu
  var rb=cf.rem!==false||cf.lay!==false||cf.chg!==false||cf.qr;$('rbar').style.display=rb&&!live?'flex':'none';document.body.classList.toggle('rb',!!(rb&&!live));
  $('rpz').style.display=cf.rem!==false&&!fix&&(x.pause||x.sh)?'block':'none';if(pzState===''){$('rpz').className='';$('rpz').textContent=x.pause?'▶':'☕'}
  $('rhide').style.display=cf.rem!==false?'block':'none';$('rhide').className=hideM?'on':'';$('rscr').style.display=cf.rem!==false?'block':'none';
- $('rlay').style.display=cf.lay!==false&&!ride?'block':'none';$('rlay').className=layOn?'on':'';$('rchg').style.display=cf.chg!==false&&!ride?'block':'none';$('rqr').style.display=cf.qr?'block':'none';
+ $('rlay').style.display=cf.lay!==false&&!ride?'block':'none';$('rlay').className=layOn?'on':'';$('rchg').style.display=cf.chg!==false&&!ride?'block':'none';$('rqr').style.display=cf.qr?'block':'none';$('rpro').style.display=ride?'none':'block';$('rpro').className=promoLive?'on':'';
  // T22
  if(x.sl)fetchSlides(x.sl);drawSlides(x.sl&&x.sl.s)}
 loadSlides();applyLayout();
