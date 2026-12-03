@@ -161,6 +161,27 @@ html.car #logo .bolt{animation-name:puO!important}
 @keyframes puO{50%{transform:scale(1.15)}}
 html.car #logo .big{animation:none!important}
 .leaflet-control-attribution{font-size:8px!important;line-height:1.2!important;padding:0 4px!important;opacity:.55;background:rgba(0,0,0,.35)!important;color:#9ca3af!important}.leaflet-control-attribution a{color:#9ca3af!important}
+
+/* 03.12: oferta „cadran în centru” (varianta B) și prezentarea DRIVE IQ cât nu e ofertă – scenă 1280×720 scalată pe ecran */
+#ob,#promo{display:none;position:fixed;inset:0;background:#05070d;overflow:hidden}#ob{z-index:932}#promo{z-index:905}
+.stg{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;font-family:Inter,Roboto,Arial,sans-serif;color:#e6edf6}
+#ob .stg{background:#0b1220;background-image:linear-gradient(28deg,transparent 47%,#16213a 47%,#16213a 50%,transparent 50%),linear-gradient(118deg,transparent 46%,#1b2945 46%,#1b2945 49%,transparent 49%),linear-gradient(70deg,transparent 48%,#141e33 48%,#141e33 50.5%,transparent 50.5%)}
+.obc{position:absolute;border-radius:28px;background:rgba(10,15,28,.95);border:3px solid #1e2b44;padding:24px 26px}
+.obk{font-size:17px;color:#94a3b8;font-weight:800;letter-spacing:1px}.obv{font:800 54px Inter,Arial;color:#fff;line-height:1.1;margin-top:6px}.obm{font-size:26px;color:#cbd5e1}.oba{font-size:21px;color:#cbd5e1;margin-top:14px;line-height:1.3;max-height:110px;overflow:hidden}
+.obtop{position:absolute;top:0;left:0;right:0;height:46px;background:rgba(5,8,15,.85);display:flex;align-items:center;padding:0 24px;gap:18px;font-size:19px;color:#cbd5e1}.obtop b{color:#2dd4bf;letter-spacing:1px}
+.obr{position:absolute}.obr svg{position:absolute;inset:0;width:100%;height:100%}.obr .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#obWarn{position:absolute;left:390px;right:390px;top:452px;text-align:center;font:800 20px Inter,Arial;border-radius:14px;padding:8px;display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obmini{position:absolute;left:30px;right:30px;bottom:22px;height:175px;display:flex;justify-content:space-around;align-items:center;padding:10px 20px}
+.obmi{text-align:center;width:150px}.obmi .obr{position:relative;width:120px;height:120px;margin:0 auto}.obmi b{font:900 30px Inter,Arial;color:#fff}.obmi span{display:block;margin-top:4px;font-size:15px;color:#cbd5e1;font-weight:800;letter-spacing:1px}
+.pslide{position:absolute;inset:0;opacity:0;transition:opacity .7s;background:radial-gradient(circle at 78% 55%,#0f3d3a 0,#081320 45%,#05070d 80%)}.pslide.on{opacity:1}
+.pnav{position:absolute;top:22px;left:40px;right:40px;display:flex;gap:14px;align-items:center}.plogo{font:900 26px Inter,Arial;color:#2dd4bf;margin-right:auto}
+.ppill{font:700 17px Inter,Arial;color:#cbd5e1;border:2px solid #1e293b;border-radius:20px;padding:6px 16px}.ppill.on{border-color:#2dd4bf;color:#2dd4bf}
+.ptxt{position:absolute;left:70px;top:150px;width:720px}.pkick{font:800 20px Inter,Arial;color:#2dd4bf;letter-spacing:2px}
+.ptxt h2{font:900 74px/1.08 Inter,Arial;margin:14px 0 30px;color:#fff}.ptxt h2 em{font-style:normal;color:#2dd4bf}
+.ptxt ul{list-style:none;padding:0;margin:0}.ptxt li{font:700 32px Inter,Arial;color:#e2e8f0;margin:18px 0}.ptxt li b{color:#2dd4bf;margin-right:10px}
+.pfoot{margin-top:40px;font:700 24px Inter,Arial;color:#94a3b8}.pfoot b{color:#fff}
+.pph{position:absolute;right:90px;top:110px;width:300px;height:580px;border-radius:44px;border:8px solid #1f2937;background:#0b1220;box-shadow:0 0 80px #14b8a655;overflow:hidden}
+.pnotch{width:90px;height:22px;border-radius:12px;background:#000;margin:10px auto}.ppc{margin:14px 12px;border-radius:22px;padding:14px;background:rgba(10,15,28,.95)}
 </style></head><body>
 <div id="pair"><h1>DRIVE IQ · ecran mașină</h1><p>Scrie codul din telefon: DRIVE IQ → 🚘 Tesla → „Prin internet”</p>
 <input id="code" placeholder="xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="go">Conectează</button><p id="perr"></p></div>
@@ -287,6 +308,32 @@ function loadWx(loc){if(!loc)loc=GC();if(!loc||loc.length!==2)return;var la=loc[
 function drawWx(){if(cur)draw()}
 var ZI=['duminică','luni','marți','miercuri','joi','vineri','sâmbătă'],LU=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','noi','dec'];
 function show(id,on){$(id).style.display=on?'flex':'none'}
+
+// 03.12: culori verdict – roșu slabă, argintiu la limită, verde bună, auriu foarte bună
+var OBC={red:['#ef4444','#f87171','SLABĂ'],orange:['#94a3b8','#e2e8f0','LA LIMITĂ'],green:['#22c55e','#4ade80','BUNĂ'],gold:['#eab308','#facc15','FOARTE BUNĂ']};
+function obNum(x){var v=parseFloat(String(x||'').replace(',','.'));return isFinite(v)?v:0}
+function obArc(el,frac,len,tot,col){frac=Math.max(.04,Math.min(1,frac||0));var a=Math.round(len*frac);el.setAttribute('stroke-dasharray',a+' '+(tot-a));if(col){el.setAttribute('stroke',col);el.style.filter='drop-shadow(0 0 3px '+col+')'}}
+function obDraw(o,t){var C=OBC[o.k]||OBC.green,col=C[0],lt=C[1];
+ $('obClk').textContent=$('clk').textContent;$('obDay').textContent='Azi '+(t.a||'–')+' lei · '+(t.n||0)+' curse';
+ $('obPk').textContent=(o.pk||'–')+' km';$('obPm').textContent=o.pm?o.pm+' min':'';$('obPa').textContent=o.a1||'';
+ $('obTk').textContent=(o.tk||o.d||'–')+' km';$('obTm').textContent=o.tm?o.tm+' min':'';$('obTa').textContent=o.a2||'';
+ var v=obNum(o.km),g=obNum(o.gthr)||4.5;$('obVal').textContent=o.km;$('obVal').style.color=lt;
+ $('obWord').textContent=C[2];$('obWord').style.color=lt;$('obWord').style.fontSize=C[2].length>8?'40px':'50px';
+ $('obFare').textContent=(o.f||'–')+' lei · '+String(o.p||'').replace(' · PROBĂ','');
+ obArc($('obArc'),v/(g*1.15),174,233,col);
+ var w=$('obWarn'),txt='',bg='',fg='#fff',thr=obNum(o.thr);
+ if(o.av){txt='⚠ Destinație de evitat: '+o.av;bg='#7f1d1d';fg='#fecaca'}
+ else if(o.k==='red'&&thr>0&&v<thr){txt='● '+(thr-v).toFixed(2).replace('.',',')+' sub pragul tău de '+o.thr+' lei/km';bg='#7f1d1d';fg='#fecaca'}
+ else if(o.k==='orange'){txt=o.mr?'● Cursă minimă · preluare '+(o.pk||'?')+' km':(thr>0?'● aproape de pragul tău de '+o.thr+' lei/km':'● la limită');bg='#334155';fg='#f1f5f9'}
+ else if(o.k==='gold'){txt='★ peste pragul de aur ('+(o.gthr||'4,50')+' lei/km)';bg='#713f12';fg='#fef08a'}
+ w.style.display=txt?'block':'none';w.textContent=txt;w.style.background=bg;w.style.color=fg;
+ var tot=obNum(o.d),h=obNum(o.h),cost=obNum(o.cost),pr=obNum(o.prof);
+ $('obM1').textContent=o.d||'–';$('obM2').textContent=o.h||'–';$('obM3').textContent=o.cost||'–';$('obM4').textContent=o.prof||'–';
+ var fr=[tot/25,h/120,cost/10,pr/50];document.querySelectorAll('#ob .obma').forEach(function(e,i){obArc(e,fr[i],198,264,col)});
+ $('obMini').style.borderColor=col+'66';$('ob').querySelector('.stg').style.boxShadow='inset 0 0 0 6px '+col+'55';
+}
+function promoOn(cf,t){var p=$('promo');if(!p)return;var on=!!cf.promo;p.style.display=on?'block':'none';
+ if(on){$('prA').textContent=(t.a||'–')+' lei';$('prN').textContent=(t.n||0)+' curse';$('prH').textContent=t.ph||'–'}}
 function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:1,g:1,clk:0,ride:'normal',rs:1,map:1};
  if(CAR){var lite=cf.lite!==false&&!/[?&]car=0/.test(location.search);if(document.documentElement.classList.contains('car')!==lite)document.documentElement.classList.toggle('car',lite)}
  var D=new Date(),hm=('0'+D.getHours()).slice(-2)+':'+('0'+D.getMinutes()).slice(-2),dt=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()];
@@ -295,9 +342,11 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  $('a').textContent=t.a;$('n').textContent=t.n+' curse';$('ph').textContent=t.ph;$('w').textContent=t.w+' lucrate';$('g').textContent=t.g<0?'–':t.g+'%';
  var fix=wfix(cf),ride=!fix&&!!d.ride&&cf.ride&&cf.ride!=='normal';
  var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);
- if(live){box.style.display='flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
+ var useB=live&&cf.ob!==false;$('ob').style.display=useB?'block':'none';if(useB){try{obDraw(o,t)}catch(e){}}
+ promoOn(live||(ride&&cf.ride==='black')?{}:cf,t);
+ if(live){box.style.display=useB?'none':'flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
   var sums=!ride||cf.rs;$('oh').textContent=sums&&o.h?o.h+' lei/oră':'';$('od').textContent=o.d+' km';$('of').textContent=sums?o.f+' lei':'';
-  show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false)showMap(o.a1,o.a2);else showMap(null,null)}
+  show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false&&!useB)showMap(o.a1,o.a2);else showMap(null,null)}
  else{box.style.display='none';$('mapbox').style.display='none';$('wrap').classList.remove('withmap');
   if(ride){show('ta',0);show('tph',0);show('tg',0);show('tc',0);show('ridebox',1);
    $('rclk').style.display=cf.ride==='black'?'none':'block';$('rdat').style.display=cf.ride==='clock'?'block':'none';
@@ -836,4 +885,37 @@ setInterval(function(){if(PREVIEW||!topic)return;try{var busy=(cur&&(cur.o||cur.
   e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')}).join('<br>')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
   document.body.appendChild(e);e.style.display='block';e.onclick=function(){e.remove()};setTimeout(function(){try{e.remove()}catch(x){}},25000)}})();
 if(PREVIEW){document.body.classList.add('pv');$('pair').style.display='none';$('wrap').style.display='flex'}else start(decodeURIComponent(location.hash.slice(1))||load('diq')||'');
+</script>
+<div id="ob"><div class="stg">
+ <div class="obtop"><b>DRIVE IQ</b><span id="obClk"></span><span style="margin-left:auto" id="obDay"></span></div>
+ <div class="obc" style="left:30px;top:66px;width:330px;height:380px"><div class="obk">🔵 PÂNĂ LA CLIENT</div><div class="obv" id="obPk">–</div><div class="obm" id="obPm"></div><div class="oba" id="obPa"></div></div>
+ <div class="obc" style="right:30px;top:66px;width:330px;height:380px"><div class="obk">⚪ CURSA</div><div class="obv" id="obTk">–</div><div class="obm" id="obTm"></div><div class="oba" id="obTa"></div></div>
+ <div class="obr" style="left:390px;top:50px;width:500px;height:410px"><svg viewBox="0 0 100 82"><circle cx="50" cy="44" r="37" fill="rgba(10,15,28,.96)" stroke="#1e293b" stroke-width="7" stroke-dasharray="174 59" transform="rotate(135 50 44)" stroke-linecap="round"/><circle id="obArc" cx="50" cy="44" r="37" fill="none" stroke="#22c55e" stroke-width="7" stroke-dasharray="100 133" transform="rotate(135 50 44)" stroke-linecap="round"/></svg>
+  <div class="c" style="padding-bottom:20px"><div id="obVal" style="font:900 100px Inter,Arial;line-height:1">–</div><div style="font-size:24px;color:#cbd5e1;margin-top:14px">lei / km</div><div id="obWord" style="font:900 50px Inter,Arial;letter-spacing:3px;margin-top:4px"></div><div id="obFare" style="font:800 32px Inter,Arial;color:#fff"></div></div></div>
+ <div id="obWarn"></div>
+ <div class="obc obmini" id="obMini">
+  <div class="obmi"><div class="obr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1e293b" stroke-width="10" stroke-dasharray="198 66" transform="rotate(135 50 50)" stroke-linecap="round"/><circle class="obma" cx="50" cy="50" r="40" fill="none" stroke-width="10" stroke-dasharray="0 264" transform="rotate(135 50 50)" stroke-linecap="round"/></svg><div class="c"><b id="obM1">–</b></div></div><span>KM TOTAL</span></div>
+  <div class="obmi"><div class="obr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1e293b" stroke-width="10" stroke-dasharray="198 66" transform="rotate(135 50 50)" stroke-linecap="round"/><circle class="obma" cx="50" cy="50" r="40" fill="none" stroke-width="10" stroke-dasharray="0 264" transform="rotate(135 50 50)" stroke-linecap="round"/></svg><div class="c"><b id="obM2">–</b></div></div><span>LEI / ORĂ</span></div>
+  <div class="obmi"><div class="obr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1e293b" stroke-width="10" stroke-dasharray="198 66" transform="rotate(135 50 50)" stroke-linecap="round"/><circle class="obma" cx="50" cy="50" r="40" fill="none" stroke-width="10" stroke-dasharray="0 264" transform="rotate(135 50 50)" stroke-linecap="round"/></svg><div class="c"><b id="obM3">–</b></div></div><span>COST DRUM</span></div>
+  <div class="obmi"><div class="obr"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#1e293b" stroke-width="10" stroke-dasharray="198 66" transform="rotate(135 50 50)" stroke-linecap="round"/><circle class="obma" cx="50" cy="50" r="40" fill="none" stroke-width="10" stroke-dasharray="0 264" transform="rotate(135 50 50)" stroke-linecap="round"/></svg><div class="c"><b id="obM4">–</b></div></div><span>PROFIT</span></div>
+ </div></div></div>
+<div id="promo"><div class="stg">
+ <div class="pslide on"><div class="pnav"><span class="plogo">⚡ DRIVE IQ</span><span class="ppill">Pe scurt</span><span class="ppill">Funcții</span><span class="ppill on">Pornește</span></div>
+  <div class="ptxt"><div class="pkick">ASISTENTUL TĂU DE CURSE</div><h2>Știi dintr-o privire<br><em>dacă o cursă merită.</em></h2><ul><li><b>✓</b>Lei/km și profitul pe fiecare ofertă</li><li><b>✓</b>Zonele de evitat, cu nume</li><li><b>✓</b>Cursa minimă din orașul tău</li></ul><div class="pfoot"><b>DRIVE IQ</b> · pe telefon și pe ecranul mașinii</div></div>
+  <div class="pph"><div class="pnotch"></div><div class="ppc" style="border:3px solid #22c55e;text-align:center"><div style="font:900 64px Inter,Arial;color:#4ade80">3,15</div><div style="font-size:15px;color:#cbd5e1">lei / km</div><div style="font:900 26px Inter,Arial;color:#4ade80;letter-spacing:2px">BUNĂ</div><div style="font:800 22px Inter,Arial;margin-top:6px">39,27 lei · Uber</div></div><div class="ppc" style="font:700 17px Inter,Arial;color:#cbd5e1;line-height:1.7">🔵 2,0 km · 4 min<br>⚪ 16,9 km · 28 min</div><div class="ppc" style="font:800 18px Inter,Arial;color:#fecaca;background:#7f1d1d">⚠ Zonă de evitat</div></div></div>
+ <div class="pslide"><div class="pnav"><span class="plogo">⚡ DRIVE IQ</span><span class="ppill">Pe scurt</span><span class="ppill">Funcții</span><span class="ppill on">Pornește</span></div>
+  <div class="ptxt"><div class="pkick">CASA DE MARCAT</div><h2>Bonul fiscal<br><em>dintr-o atingere.</em></h2><ul><li><b>✓</b>Cursa cash, citită singură</li><li><b>✓</b>Apeși „Scoate bon”</li><li><b>✓</b>Iese pe casa Daisy prin Bluetooth</li></ul><div class="pfoot">Fără să tastezi sume</div></div>
+  <div class="pph"><div class="pnotch"></div><div class="ppc" style="border:3px solid #2dd4bf"><div style="font:800 18px Inter,Arial;color:#2dd4bf">🧾 Cursă cash</div><div style="font:900 40px Inter,Arial">24,52 lei</div><div style="font:600 15px Inter,Arial;color:#94a3b8">Bolt · 4,1 km</div><div style="margin-top:14px;background:#14b8a6;color:#042f2e;font:900 22px Inter,Arial;border-radius:14px;padding:14px;text-align:center">Scoate bon</div></div><div class="ppc" style="background:#f8fafc;color:#0f172a;font:600 15px monospace;margin:0 30px;border-radius:6px;line-height:1.5">BON FISCAL<br>TRANSPORT<br>1 x 24,52<br>TOTAL 24,52 LEI<br>NUMERAR</div></div></div>
+ <div class="pslide"><div class="pnav"><span class="plogo">⚡ DRIVE IQ</span><span class="ppill">Pe scurt</span><span class="ppill">Funcții</span><span class="ppill on">Pornește</span></div>
+  <div class="ptxt"><div class="pkick">TURA TA</div><h2>Banii zilei,<br><em>pe ecranul mașinii.</em></h2><ul><li><b>✓</b>Câștig, curse și ore, în timp real</li><li><b>✓</b>Lei/oră și km cu client</li><li><b>✓</b>Vremea și harta orașului tău</li></ul><div class="pfoot">Se actualizează singur de pe telefon</div></div>
+  <div class="pph"><div class="pnotch"></div><div class="ppc"><div style="font:800 16px Inter,Arial;color:#94a3b8">AZI</div><div id="prA" style="font:900 42px Inter,Arial;color:#2dd4bf">–</div><div id="prN" style="font:700 17px Inter,Arial;color:#cbd5e1"></div></div><div class="ppc" style="font:700 16px Inter,Arial;color:#cbd5e1;line-height:1.5"><b id="prH" style="font:900 30px Inter,Arial;color:#fff">–</b><br>lei / oră</div></div></div>
+ <div class="pslide"><div class="pnav"><span class="plogo">⚡ DRIVE IQ</span><span class="ppill">Pe scurt</span><span class="ppill">Funcții</span><span class="ppill on">Pornește</span></div>
+  <div class="ptxt"><div class="pkick">ÎN TOATĂ ȚARA</div><h2>Bolt, Uber și Blue,<br><em>în orice oraș.</em></h2><ul><li><b>✓</b>Bolt și Uber oriunde în România</li><li><b>✓</b>Blue în București</li><li><b>✓</b>Încearcă gratuit înainte să plătești</li></ul><div class="pfoot">Întreabă șoferul de DRIVE IQ</div></div>
+  <div class="pph"><div class="pnotch"></div><div class="ppc" style="text-align:center"><div style="font:900 30px Inter,Arial;color:#2dd4bf">⚡ DRIVE IQ</div><div style="font:700 16px Inter,Arial;color:#cbd5e1;margin-top:8px">Bolt · Uber · Blue</div></div><div class="ppc" style="font:800 19px Inter,Arial;line-height:2">🟢 Cluj<br>🟢 Iași<br>🟢 Timișoara<br>🟢 Constanța<br>🟢 Galați<br>🟢 București</div></div></div>
+</div></div>
+<script>
+(function(){function fit(){var s=Math.min(innerWidth/1280,innerHeight/720),x=(innerWidth-1280*s)/2,y=(innerHeight-720*s)/2;
+ document.querySelectorAll('.stg').forEach(function(e){e.style.transform='translate('+x+'px,'+y+'px) scale('+s+')'})}
+ addEventListener('resize',fit);fit();
+ var i=0;setInterval(function(){var p=document.getElementById('promo');if(!p||p.style.display!=='block')return;var sl=p.querySelectorAll('.pslide');sl[i].classList.remove('on');i=(i+1)%sl.length;sl[i].classList.add('on')},8000)})();
 </script></body></html>
