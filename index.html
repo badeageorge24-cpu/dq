@@ -268,12 +268,13 @@ var MQ=(new URLSearchParams(location.search).get('mq')||'wss://broker.emqx.io:80
 function mqUp(){return mqC.some(function(c){return c.connected})}
 // 03.12: client MQTT propriu, foarte mic (doar WebSocket nativ) în locul bibliotecii mqtt.js (400 KB, cu fire de lucru ascunse pentru
 // cronometre și multe straturi de compatibilitate) – de când pagina primește mesaje dese prin mqtt.js, browserul Teslei o tot închidea.
-function MqLite(url,tp,onMsg){var me=this,ws=null,buf=new Uint8Array(0),ping=0,rt=0,ct=0,dead=false,enc=new TextEncoder(),dc=new TextDecoder();me.connected=false;
+// 04.12: dacă nu mai vine nimic de la broker (nici răspunsul la ping) peste ~2 min, legătura e moartă (schimbare de rețea) – ne reconectăm
+function MqLite(url,tp,onMsg){var me=this,ws=null,buf=new Uint8Array(0),ping=0,rt=0,ct=0,rx=0,dead=false,enc=new TextEncoder(),dc=new TextDecoder();me.connected=false;
  function str(x){var b=enc.encode(x);return [b.length>>8,b.length&255].concat(Array.prototype.slice.call(b))}
  function pk(h,body){var l=body.length,r=[];do{var d=l%128;l=Math.floor(l/128);if(l>0)d|=128;r.push(d)}while(l>0);return new Uint8Array([h].concat(r,body))}
  function send(a){try{if(ws&&ws.readyState===1)ws.send(a)}catch(e){}}
  function clr(){clearTimeout(ping);clearTimeout(ct);ping=0;ct=0}
- function beat(){clearTimeout(ping);ping=setTimeout(function(){send(new Uint8Array([192,0]));beat()},50000)}
+ function beat(){clearTimeout(ping);ping=setTimeout(function(){if(Date.now()-rx>130000){again();return}send(new Uint8Array([192,0]));beat()},50000)}
  function again(){clr();me.connected=false;if(ws){try{ws.onclose=ws.onmessage=ws.onerror=null;ws.close()}catch(e){}}ws=null;buf=new Uint8Array(0);if(!dead){clearTimeout(rt);rt=setTimeout(open,20000)}}
  function eat(){while(buf.length>=2){var m=1,l=0,i=1,d;do{if(i>=buf.length)return;d=buf[i++];l+=(d&127)*m;m*=128}while(d&128&&i<5);
    if(buf.length<i+l)return;var h=buf[0],b=buf.subarray(i,i+l);buf=buf.slice(i+l);var ty=h>>4;
@@ -282,12 +283,12 @@ function MqLite(url,tp,onMsg){var me=this,ws=null,buf=new Uint8Array(0),ping=0,r
  function open(){if(dead)return;try{ws=new WebSocket(url,'mqtt')}catch(e){again();return}ws.binaryType='arraybuffer';
   ct=setTimeout(again,10000);
   ws.onopen=function(){send(pk(16,str('MQTT').concat([4,2,0,60],str('diqp'+Math.random().toString(36).slice(2,10)))))};
-  ws.onmessage=function(ev){if(!(ev.data instanceof ArrayBuffer))return;var a=new Uint8Array(ev.data),n=new Uint8Array(buf.length+a.length);n.set(buf);n.set(a,buf.length);buf=n;if(buf.length>65536){again();return}eat()};
+  ws.onmessage=function(ev){if(!(ev.data instanceof ArrayBuffer))return;rx=Date.now();var a=new Uint8Array(ev.data),n=new Uint8Array(buf.length+a.length);n.set(buf);n.set(a,buf.length);buf=n;if(buf.length>65536){again();return}eat()};
   ws.onclose=ws.onerror=function(){again()}}
  me.publish=function(t,x){if(me.connected)send(pk(48,str(t).concat(Array.prototype.slice.call(enc.encode(x)))))};
  me.end=function(){dead=true;clearTimeout(rt);if(ws&&ws.readyState===1)send(new Uint8Array([224,0]));again()};
  open()}
-function mqStart(){if(PREVIEW||ULTRA||SAFE>=1)return;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
+function mqStart(){if(PREVIEW||SAFE>=1)return;if(ULTRA){mqOff=1;return}mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
  (LITE()?MQ.slice(0,1):MQ).forEach(function(u){try{mqC.push(new MqLite(u,'diq/'+topic,function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p)}}))}catch(e){}})}
 async function takeMq(b64){try{var d=await dec(b64);if(d&&d.z)d=await inflate(d.z);var at=Math.min(d.at||Date.now(),Date.now());if(at<=lastMsgAt)return;lastMsgAt=at;cur=d;curRecv=at;keepLast(d,at);draw()}catch(e){}}
 function mqPub(sub,b64){mqC.forEach(function(c){try{if(c.connected)c.publish('diq/'+topic+sub,b64)}catch(e){}})}
@@ -307,8 +308,9 @@ function gcap(o){var k=Object.keys(o);if(k.length>150)for(var i=0;i<k.length-100
 function geo(q){if(geoC[q])return Promise.resolve(geoC[q]);gcap(geoC);
  return fetch('https://photon.komoot.io/api/?limit=1&'+BIAS()+'q='+encodeURIComponent(INBUC()?q.replace(/Bucharest/ig,'București'):q)).then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];if(!f)throw 0;var c=[f.geometry.coordinates[1],f.geometry.coordinates[0]];geoC[q]=c;return c})}
 // 03.12: harta (Leaflet) se încarcă doar când chiar e nevoie de ea – nu mai stă în memorie de la pornire
-var Lload=0;function needL(){if(window.L||Lload)return;Lload=1;var l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
- var sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onerror=function(){Lload=0;sc.remove()};document.head.appendChild(sc)}
+// 04.12: fără internet (tunel) nu mai adăugăm la fiecare secundă încă un <link>/<script> – reîncercăm cel mult o dată pe minut
+var Lload=0,LloadT=0;function needL(){if(window.L||Lload||Date.now()-LloadT<60000)return;Lload=1;LloadT=Date.now();var l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
+ var sc=document.createElement('script');sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';sc.onerror=function(){Lload=0;try{sc.remove();l.remove()}catch(e){}};document.head.appendChild(sc)}
 function showMap(a1,a2){var box=$('mapbox');if(a1&&a2&&!window.L)needL();if(!window.L||!a1||!a2){box.style.display='none';$('wrap').classList.remove('withmap');return}
  box.style.display='block';$('wrap').classList.add('withmap');EV('hartă ofertă');if(!lmap){lmap=L.map('map',{zoomControl:false,attributionControl:true,zoomAnimation:!CAR,fadeAnimation:!CAR,markerZoomAnimation:!CAR});lmap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(lmap);lmap.setView(MAPC(),MAPZ(12))}
  setTimeout(function(){lmap.invalidateSize()},50);var k=a1+'|'+a2;if(k===mapKey)return;mapKey=k;$('minfo').textContent='caut adresele…';
@@ -351,7 +353,7 @@ var OBC={red:['#ef4444','#f87171','SLABĂ'],orange:['#94a3b8','#e2e8f0','LA LIMI
 function obNum(x){var v=parseFloat(String(x||'').replace(',','.'));return isFinite(v)?v:0}
 function obArc(el,frac,len,tot,col){frac=Math.max(.04,Math.min(1,frac||0));var a=Math.round(len*frac);el.setAttribute('stroke-dasharray',a+' '+(tot-a));if(col){el.setAttribute('stroke',col);el.style.filter='drop-shadow(0 0 3px '+col+')'}}
 function obDraw(o,t,sums){var C=OBC[o.k]||OBC.green,col=C[0],lt=C[1];sums=sums!==false;
- $('obClk').textContent=$('clk').textContent;$('obDay').textContent=(sums?'Azi '+(t.a||'–')+' lei · ':'')+(t.n||0)+' curse';
+ $('obClk').textContent=$('clk').textContent;$('obDay').textContent=(sums?'Azi '+(t.a||'–')+' lei · ':'')+cN(t.n);
  $('obPk').textContent=(o.pk||'–')+' km';$('obPm').textContent=o.pm?o.pm+' min':'';$('obPa').textContent=o.a1||'';
  $('obTk').textContent=(o.tk||o.d||'–')+' km';$('obTm').textContent=o.tm?o.tm+' min':'';$('obTa').textContent=o.a2||'';
  var v=obNum(o.km),g=obNum(o.gthr)||4.5;$('obVal').textContent=o.km;$('obVal').style.color=lt;
@@ -371,7 +373,7 @@ function obDraw(o,t,sums){var C=OBC[o.k]||OBC.green,col=C[0],lt=C[1];sums=sums!=
 }
 function promoOn(cf,t,rd){var p=$('promo');if(!p)return;var on=!!cf.promo;p.style.display=on?'block':'none';
  // 03.12: cu clientul în mașină (și „După ce accepți o cursă” ≠ „Ca de obicei”) prezentarea nu arată banii
- if(on){var noM=!!rd&&cf.ride!=='normal';$('prA').textContent=noM?'–':(t.a||'–')+' lei';$('prN').textContent=(t.n||0)+' curse';$('prH').textContent=noM?'–':t.ph||'–';try{promoX(cf,t,rd)}catch(e){}}}
+ if(on){var noM=!!rd&&cf.ride!=='normal';$('prA').textContent=noM?'–':(t.a||'–')+' lei';$('prN').textContent=cN(t.n);$('prH').textContent=noM?'–':t.ph||'–';try{promoX(cf,t,rd)}catch(e){}}}
 var prQrU='',prQrT=0;
 function promoX(cf,t,rd){var pk=cf.pk!=null?(','+cf.pk+','):',qr,ref,q,day,xmas,band,price,thx,',D=new Date(),m=D.getMonth(),dd=D.getDate();
  var ok={qr:!!cf.qr,ref:!!(cf.ic||(cf.nm&&String(cf.nm).trim())),q:true,day:true,xmas:m===11||(m===0&&dd<=10),band:true,price:true,thx:!!rd};if(rd&&cf.ride!=='normal')ok.day=false;
@@ -391,7 +393,7 @@ function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:
  var D=new Date(),hm=('0'+D.getHours()).slice(-2)+':'+('0'+D.getMinutes()).slice(-2),dt=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()];
  $('clk').textContent=hm;$('dat').textContent=dt;
 $('rclk').textContent=hm;$('rdat').textContent=dt;
- $('a').textContent=t.a;$('n').textContent=t.n+' curse';$('ph').textContent=t.ph;$('w').textContent=t.w+' lucrate';$('g').textContent=t.g<0?'–':t.g+'%';
+ $('a').textContent=t.a;$('n').textContent=cN(t.n);$('ph').textContent=t.ph;$('w').textContent=t.w+' lucrate';$('g').textContent=t.g<0?'–':t.g+'%';
  var fix=wfix(cf),ride=!fix&&!!d.ride&&cf.ride&&cf.ride!=='normal';
  var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);
  var useB=live&&cf.ob!==false,obE=$('ob');if(obE)obE.style.display=useB?'block':'none';if(useB&&obE){try{obDraw(o,t,!ride||!!cf.rs)}catch(e){}}
@@ -444,6 +446,8 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
 var TILES=['ta','tph','tg','tc','tn','tkm','tlpk','tlast','tbon','trec','tpace','tfc','tl5','trate','twx','tomap'];
 var hideM=load('diqHide')==='1',layOn=false,laySel=null,localIdle=load('diqIdle')||'',chgAt=+(load('diqChg')||0),helloDone=false,pzState='',pzTimer=null,goalShown=load('diqGoal')||'';
 function num(v){return parseFloat(String(v||'').replace(/\./g,'').replace(',','.'))||0}
+// 04.12: „1 cursă”, „2 curse”, „20 de curse” (nu „1 curse”)
+function cN(n){n=+n||0;return n+(n===1?' cursă':(n%100===0&&n>0)||n%100>=20?' de curse':' curse')}
 function lei(v){return Math.round(v).toLocaleString('ro-RO')}
 function mmss(ms){var s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
 function hm2(min){min=Math.max(0,Math.round(min));return Math.floor(min/60)+'h '+('0'+min%60).slice(-2)+'m'}
@@ -495,7 +499,7 @@ var omSized=0;function drawOMap(hs){if(!window.L){needL();return}if(!omap){EV('h
  Promise.all(pts.map(function(h){return geoPc(h.a).then(function(r){return {r:r,h:h}}).catch(function(){return null})})).then(function(res){if(k!==omKey)return;if(olayer)olayer.remove();olayer=L.layerGroup().addTo(omap);
   var ok=res.filter(Boolean),zc={};ok.forEach(function(o){L.circleMarker(o.r.c,{radius:9,color:'#fff',weight:2,fillColor:KCOL(o.h.k),fillOpacity:.95}).addTo(olayer);if(o.r.z)zc[o.r.z]=(zc[o.r.z]||0)+1});
   if(ok.length)omap.fitBounds(L.latLngBounds(ok.map(function(o){return o.r.c})).pad(.3),{maxZoom:14});var top=Object.keys(zc).sort(function(a,b){return zc[b]-zc[a]})[0];
-  $('ominfo').textContent='📍 '+hs.length+' oferte în ultima oră'+(top?' · cele mai multe: '+top:'')})}
+  $('ominfo').textContent='📍 '+hs.length+(hs.length===1?' ofertă':hs.length>=20?' de oferte':' oferte')+' în ultima oră'+(top?' · cele mai multe: '+top:'')})}
 // --- T18 aranjare ---
 function layout(){try{return JSON.parse(load('diqLay')||'{}')}catch(e){return{}}}
 function applyLayout(){var L0=layout(),ord=L0.o||[];TILES.forEach(function(id,i){var e=$(id),p=ord.indexOf(id);e.style.order=p<0?100+i:p;e.classList.toggle('wide',!!(L0.w&&L0.w[id]))})}
@@ -566,7 +570,7 @@ function drawX(d,cf,t,live,ride,o,age){var x=d.x||{},now=Date.now(),since=now-cu
  var dk=new Date().toDateString();if(cf.conf!==false&&t.g>=100&&goalShown!==dk&&!ride){goalShown=dk;save('diqGoal',dk);confetti('🎉 Obiectiv atins'+(x.gv&&!hideM?': '+x.gv+' lei':'')+'!')}else if(t.g>=100&&goalShown!==dk){goalShown=dk;save('diqGoal',dk)}
  // T19 salut
  if(!helloDone){helloDone=true;/* 03.12: fără salut după curățarea automată / redeschiderea paginii (doar la prima deschidere a zilei) */var hk=new Date().toDateString(),hs0=load('diqHello')===hk;save('diqHello',hk);if(cf.hi!==false&&!ride&&!live&&!hs0){var hh=new Date().getHours(),g=hh<11?'Bună dimineața':hh<18?'Bună ziua':'Bună seara',D=new Date();
-  $('h1').textContent=g+(cf.nm?', '+cf.nm:'')+'!';$('h2').textContent=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()]+(hideM?'':' · azi '+t.a+' lei · '+t.n+' curse')+(x.gv&&!hideM?' · obiectiv '+x.gv+' lei':'');
+  $('h1').textContent=g+(cf.nm?', '+cf.nm:'')+'!';$('h2').textContent=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()]+(hideM?'':' · azi '+t.a+' lei · '+cN(t.n))+(x.gv&&!hideM?' · obiectiv '+x.gv+' lei':'');
   $('h3').textContent='Spor la treabă 🙂';$('hello').style.display='flex';setTimeout(function(){$('hello').style.display='none'},5000)}}
  // T23 bandă
  var tk=cf.tk&&!live;$('ticker').style.display=tk?'block':'none';document.body.classList.toggle('tk',!!tk);
@@ -827,9 +831,9 @@ function wcvFrame(kind){var cv=$('wcv'),c=cv.getContext('2d'),W=cv.width,H=cv.he
   c.fillStyle='#e2e8f0';c.beginPath();c.moveTo(0,H*.83);c.bezierCurveTo(W*.2,H*.77,W*.37,H*.87,W*.55,H*.8);c.bezierCurveTo(W*.73,H*.74,W*.87,H*.83,W,H*.79);c.lineTo(W,H);c.lineTo(0,H);c.fill();
   c.fillStyle='#0b1324';[[.1,.19],[.16,.13],[.78,.23],[.85,.16],[.91,.12]].forEach(function(t){c.beginPath();c.moveTo(W*t[0],H*(.83-t[1]));c.lineTo(W*t[0]-W*.024,H*.83);c.lineTo(W*t[0]+W*.024,H*.83);c.fill()});
   c.fillStyle='rgba(255,255,255,.9)';for(i=0;i<wcvP.length;i++){p=wcvP[i];p.y+=p.v;p.p+=.02;p.x+=Math.sin(p.p)*.3;if(p.y>H+5){p.y=-5;p.x=R(0,W)}c.globalAlpha=.4+p.r/(W*.005)*.5;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}c.globalAlpha=1}}
-function wcvLoop(t){wcvRAF=0;if(fullMode!=='wall'||!WALLS[wcvKind])return;if(!wallAnim||LITE()){return}
+function wcvLoop(t){wcvRAF=0;if(fullMode!=='wall'||!WALLS[wcvKind]||ULTRA)return;if(!wallAnim||LITE()){return}
  if(t-wcvLast>(CAR&&document.documentElement.classList.contains('car')?90:33)){wcvLast=t;try{wcvFrame(wcvKind)}catch(e){}}wcvRAF=requestAnimationFrame(wcvLoop)}
-function wcvStart(){var cv=$('wcv');if(!WALLS[wcvKind]){cv.style.display='none';return}cv.style.display='block';
+function wcvStart(){var cv=$('wcv');if(!WALLS[wcvKind]||ULTRA){cv.style.display='none';return}cv.style.display='block';
  if(!wcvP.length||cv.width!==(cv.clientWidth||innerWidth))wcvInit(wcvKind);if(!wallAnim||LITE()){try{wcvFrame(wcvKind)}catch(e){}return}if(!wcvRAF)wcvRAF=requestAnimationFrame(wcvLoop)}
 // --- elementele de peste wallpaper ---
 var WDEF='brand.1.2,clk.5.3,dat.5.2,wx.5.2',wlayKey='',wEls={};
@@ -913,7 +917,7 @@ function drawWall3(x,t,ride,cf){var e,now=new Date();
  if((e=wEls.wifi)){var ss=cf.wfs||'',q=e.querySelector('.qrw'),k2=ss+'|'+(cf.wfp||'');wSet('wifi','',ss||'–',ss?'WI-FI PENTRU PASAGER · SCANEAZĂ':'SCRIE REȚEAUA ÎN TELEFON');
   if(q&&q.dataset.k!==k2){q.dataset.k=k2;q.innerHTML='';if(ss){var go=function(){try{var qq=qrcode(0,'M');qq.addData('WIFI:T:'+(cf.wfp?'WPA':'nopass')+';S:'+wifiEsc(ss)+';'+(cf.wfp?'P:'+wifiEsc(cf.wfp)+';':'')+';');qq.make();q.innerHTML=qq.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(er){}};
    if(window.qrcode)go();else{var sc=document.createElement('script');sc.src='https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';sc.onload=go;document.head.appendChild(sc)}}}}
- if(wEls.rem){var rm=(x.rem||[]).slice().sort(function(p,q){return p.d-q.d});wSet('rem','🔔',rm.length?rm.slice(0,2).map(function(o){return o.n+(o.d<0?' expirat!':o.d===0?' azi':' în '+o.d+(o.d===1?' zi':' zile'))}).join(' · '):'nimic urgent','REAMINTIRI');var rb=wEls.rem.querySelector('b');if(rb)rb.style.color=rm.length&&rm[0].d<=3?'#fbbf24':''}
+ if(wEls.rem){var rm=(x.rem||[]).slice().sort(function(p,q){return p.d-q.d});wSet('rem','🔔',rm.length?rm.slice(0,2).map(function(o){return o.n+(o.d<0?' expirat!':o.d===0?' azi':' în '+o.d+(o.d===1?' zi':o.d>=20?' de zile':' zile'))}).join(' · '):'nimic urgent','REAMINTIRI');var rb=wEls.rem.querySelector('b');if(rb)rb.style.color=rm.length&&rm[0].d<=3?'#fbbf24':''}
  if(wEls.strk){var sk=x.strk;wSet('strk','🏁',sk?'🔥 '+sk.n+(sk.n===1?' zi':' zile'):'–',sk?(sk.t?'LA RÂND · AZI ATINS':'LA RÂND · AZI ÎNCĂ NU'):'SETEAZĂ OBIECTIVUL ÎN BANI')}
  if(wEls.prof){var pf=x.prof;wSet('prof','💸',pf?pf.a+' lei':'–',pf?'DUPĂ '+(pf.e||'energie').toUpperCase()+' · −'+pf.c+' LEI':'PROFIT DUPĂ ENERGIE')}
  if(wEls.tax){var tx=x.tax;wSet('tax','🧮',tx?tx.a+' lei':'–',tx?'DE PUS DEOPARTE · '+tx.p+'% AZI':'TAXE')}
@@ -927,7 +931,7 @@ var PREVIEW=/preview/.test(location.search+location.hash);
 window.diqPreview=function(js){try{cur=typeof js==='string'?JSON.parse(js):js;curRecv=Date.now();helloDone=true;draw()}catch(e){}};
 $('go').onclick=function(){start($('code').value)};$('code').onkeydown=function(e){if(e.key==='Enter')start($('code').value)};
 // 03.12: „schimbă codul” oprește și releul vechi (altfel mesajele vechi readuc prezentarea / oferta peste ecranul de cod)
-$('chg').onclick=function(){save('diq',null);if(es)es.close();es=null;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];code=null;cur=null;topic=null;key=null;lastId=null;lastMsgAt=0;
+$('chg').onclick=function(){save('diq',null);save('diqLast',null);if(es)es.close();es=null;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];code=null;cur=null;topic=null;key=null;lastId=null;lastMsgAt=0;
  ['ob','promo','cashbox','bonbar','waitbar','pausebox','chgbox','hello','qrbox','ticker','phs','rbar','laybar'].forEach(function(i){var e=$(i);if(e)e.style.display='none'});setFull('');showPair('')};
 setInterval(draw,1000);setInterval(function(){if(topic)poll()},30000);
 // 30.11: „Browser s-a închis neașteptat” – browserul mașinii închide pagina când adună prea multă memorie în ore de mers.
