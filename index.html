@@ -266,7 +266,7 @@ async function take(m,live){if(!m||m.event!=='message'||m.id===lastId)return;
 // ---- legătura fără limită (MQTT prin websocket), pe lângă ntfy ----
 var MQ=(new URLSearchParams(location.search).get('mq')||'wss://broker.emqx.io:8084/mqtt,wss://broker.hivemq.com:8884/mqtt').split(','),mqC=[];
 function mqUp(){return mqC.some(function(c){return c.connected})}
-function mqStart(){if(PREVIEW)return;var go=function(){if(!window.mqtt)return;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
+function mqStart(){if(PREVIEW||ULTRA)return;var go=function(){if(!window.mqtt)return;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
  (LITE()?MQ.slice(0,1):MQ).forEach(function(u){try{var cl=mqtt.connect(u,{clientId:'diqp'+Math.random().toString(36).slice(2,10),clean:true,reconnectPeriod:20000,connectTimeout:10000,keepalive:60});
   cl.on('connect',function(){EV('mqtt conectat');cl.subscribe('diq/'+topic)});cl.on('message',function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p.toString())}});cl.on('error',function(){});mqC.push(cl)}catch(e){}})};
  if(window.mqtt)go();else{var sc=document.createElement('script');sc.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';sc.onload=go;document.head.appendChild(sc)}}
@@ -363,7 +363,11 @@ function promoX(cf,t,rd){var pk=cf.pk!=null?(','+cf.pk+','):',qr,ref,q,day,xmas,
  $('prDn').textContent=t.n||0;$('prDa').textContent=t.a||'0';$('prDw').textContent=(t.w||'–').replace(/ min$/,'').replace(/ /g,'');
  if(ok.qr&&prQrU!==cf.qr&&Date.now()-prQrT>120000){prQrU=cf.qr;var u=cf.qr,go=function(){try{var q=qrcode(0,'M');q.addData(u);q.make();$('prQr').innerHTML=q.createSvgTag({cellSize:8,margin:1,scalable:true})}catch(e){}};
   if(window.qrcode)go();else{var sc=document.createElement('script');sc.src='https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';sc.onload=go;sc.onerror=function(){prQrU='';prQrT=Date.now();try{sc.remove()}catch(e){}};document.head.appendChild(sc)}}}
+var ULTRA=false,mqOff=0;
 function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:1,g:1,clk:0,ride:'normal',rs:1,map:1};
+ // 03.12: 🪶 mod ultra-ușor (din telefon): fără poză de fundal, fără hartă, fără prezentare, fără MQTT – doar cifrele și oferta
+ ULTRA=CAR&&cf.ul===true;
+ if(ULTRA&&mqC.length){mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];mqOff=1}else if(!ULTRA&&mqOff&&topic){mqOff=0;mqStart()}
  if(CAR){var lite=cf.lite!==false&&!/[?&]car=0/.test(location.search);if(document.documentElement.classList.contains('car')!==lite)document.documentElement.classList.toggle('car',lite)}
  var D=new Date(),hm=('0'+D.getHours()).slice(-2)+':'+('0'+D.getMinutes()).slice(-2),dt=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()];
  $('clk').textContent=hm;$('dat').textContent=dt;
@@ -375,7 +379,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
  // 03.12: „Clipul de prezentare” = acum prezentarea DRIVE IQ pe tot ecranul (în locul clipului video mic)
  var wantPro=promoLive||(ride?cf.ride==='clip':(localIdle?localIdle==='clip':cf.idle==='clip'));
- promoOn(live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
+ promoOn(ULTRA||live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
  if(live){box.style.display=useB?'none':'flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
   var sums=!ride||cf.rs;$('oh').textContent=sums&&o.h?o.h+' lei/oră':'';$('od').textContent=o.d+' km';$('of').textContent=sums?o.f+' lei':'';
   show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false&&!useB)showMap(o.a1,o.a2);else showMap(null,null)}
@@ -457,7 +461,7 @@ function tilesX(d,cf,t,live,ride){var x=d.x||{},idle=!live&&!ride;
  // T9 vremea
  show('twx',idle&&cf.twx);if(cf.twx&&wx&&wx.current){var w=WXI(wx.current);$('twxv').textContent=w[0]+' '+Math.round(wx.current.temperature_2m)+'°';$('twxs').textContent=w[1]+' · '+rainTxt()}
  // T5 harta ofertelor
- var om=idle&&cf.omap;$('tomap').style.display=om?'block':'none';
+ var om=idle&&cf.omap&&!ULTRA;$('tomap').style.display=om?'block':'none';
  // 03.12: harta cu ofertele se desenează doar când chiar se vede (nu sub wallpaper / poze / prezentare); în mașină, când nu se vede, o închidem de tot
  var pe=$('promo'),omVis=om&&!fullMode&&!(pe&&pe.style.display==='block');
  if(omVis)drawOMap(hs);else{omSized=0;if(omap&&CAR){try{omap.remove()}catch(e){}omap=null;olayer=null;omKey=''}}
@@ -827,7 +831,7 @@ function wallLayout(lay){if(lay===wlayKey)return;wlayKey=lay;wEls={};var g=$('wg
 function wSet(k,ic,b,sm){var e=wEls[k];if(!e)return;if(e.classList.contains('box')){var i=e.querySelector('.ic'),bb=e.querySelector('b'),ss=e.querySelector('small');if(i&&i.textContent!==ic)i.textContent=ic;if(bb.textContent!==b)bb.textContent=b;if(ss.innerHTML!==sm)ss.innerHTML=sm}else if(e.textContent!==b)e.textContent=b}
 function drawWall(d,cf,t,hm,dt,ride){var w=cf.wall||'night';if(!(w in WALLS))w='night';wallAnim=cf.wa!==false;
  var wl=$('wall');wl.classList.toggle('noanim',!wallAnim);wl.classList.toggle('lt',w==='white');document.body.classList.toggle('wg',cf.wg!==false);
- phMode=cf.wfit||'auto';if(w!==wallKey){wallKey=w;$('wbg').innerHTML=bgHTML(w);wcvKind=w;wcvP=[]}if(w.indexOf('ph')===0)try{phFit()}catch(e){}
+ phMode=cf.wfit||'auto';if(w+(ULTRA?'u':'')!==wallKey){wallKey=w+(ULTRA?'u':'');$('wbg').innerHTML=ULTRA?'':bgHTML(w);wcvKind=w;wcvP=[]}if(w.indexOf('ph')===0)try{phFit()}catch(e){}
  var pi=cf.pi!=null?+cf.pi:70,pm=cf.pm||'lin',wb=$('wbg'),cn='w-'+w+' pm-'+pm+(pi<=0?' pi0':'');if(wb.className!==cn)wb.className=cn;
  var pd=(+cf.ps||3.6)+'s',pv=String(Math.max(0,Math.min(100,pi))/100);if(wb.style.getPropertyValue('--pd')!==pd)wb.style.setProperty('--pd',pd);if(wb.style.getPropertyValue('--pi')!==pv)wb.style.setProperty('--pi',pv);
  if(fullMode==='wall')wcvStart();
