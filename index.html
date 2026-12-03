@@ -152,7 +152,7 @@ html.car #wbg .phg{mix-blend-mode:normal!important}
 html.car #wbg .phd,html.car .tl{animation:none!important;opacity:calc(var(--pi,.7)*.75)!important}
 html.car #wbg .phg,html.car .tlg{animation:none!important;opacity:calc(var(--pi,.7)*.45)!important}
 html.car #wbg .phb{-webkit-mask-image:none!important;mask-image:none!important}
-#crashj{position:fixed;left:2vw;bottom:2vw;z-index:99;max-width:60vw;background:rgba(2,6,23,.92);border:2px solid #f59e0b;border-radius:14px;padding:12px 16px;color:#fde68a;font:600 15px/1.4 system-ui,sans-serif;display:none}#crashj b{color:#fff}
+#crashj{position:fixed;left:2vw;bottom:2vw;z-index:2147483000;max-width:60vw;background:rgba(2,6,23,.92);border:2px solid #f59e0b;border-radius:14px;padding:12px 16px;color:#fde68a;font:600 15px/1.4 system-ui,sans-serif;display:none}#crashj b{color:#fff}
 html.car #wbg .phbg{display:none!important}
 html.car #wbg .carw img{animation:none!important;filter:none!important}
 html.car #wbg .glow{animation-name:breatheO!important}
@@ -933,7 +933,7 @@ setInterval(function(){if(PREVIEW||!topic)return;try{
  addEventListener('pagehide',function(){save('diqHbC','1')});addEventListener('beforeunload',function(){save('diqHbC','1')});
  if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){var e=document.createElement('div');e.id='crashj';
   e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')}).join('<br>')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
-  document.body.appendChild(e);e.style.display='block';e.onclick=function(){e.remove()};setTimeout(function(){try{e.remove()}catch(x){}},25000)}})();
+  document.body.appendChild(e);e.style.display='block';e.onclick=function(){e.remove()};setTimeout(function(){try{e.remove()}catch(x){}},45000)}})();
 if(PREVIEW){document.body.classList.add('pv');$('pair').style.display='none';$('wrap').style.display='flex'}else start(decodeURIComponent(location.hash.slice(1))||load('diq')||'');
 </script>
 <div id="ob"><div class="stg">
