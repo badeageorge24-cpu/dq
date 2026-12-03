@@ -304,7 +304,7 @@ $('bonbar').onclick=function(){var b=$('bonbar');
  if(bonState==='confirm'){bonState='sent';clearTimeout(bonTimer);b.className='sent';b.textContent='Se trimite la telefon…';
   sendBon(bonId).then(function(){b.textContent='Telefonul scoate bonul…'}).catch(function(){bonState='ready';b.className='bad';b.textContent='Nu am putut trimite – încearcă din nou'});
   bonTimer=setTimeout(function(){if(bonState==='sent'){bonState='ready';draw()}},25000)}};
-function setFull(m){if(m===fullMode)return;fullMode=m;var f=$('full'),v=$('vid'),l=$('logo');
+function setFull(m){if(m==='clip')m='logo';/* 03.12: în locul clipului video rulează prezentarea DRIVE IQ peste */if(m===fullMode)return;fullMode=m;var f=$('full'),v=$('vid'),l=$('logo');
  f.style.display=m?'flex':'none';l.style.display=m==='logo'?'flex':'none';v.style.display=m==='clip'?'block':'none';$('wall').style.display=m==='wall'?'flex':'none';$('slide').style.display=m==='slides'?'block':'none';
  if(m==='clip'){var fb=function(){if(fullMode==='clip'&&(v.paused||v.currentTime<0.1)){v.style.display='none';l.style.display='flex'}};
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(fb)}catch(e){fb()}setTimeout(fb,4000)}else{try{v.pause()}catch(e){}}}
@@ -365,7 +365,9 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);
  var useB=live&&cf.ob!==false,obE=$('ob');if(obE)obE.style.display=useB?'block':'none';if(useB&&obE){try{obDraw(o,t,!ride||!!cf.rs)}catch(e){}}
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
- promoOn(live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride)?{}:(promoLive&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
+ // 03.12: „Clipul de prezentare” = acum prezentarea DRIVE IQ pe tot ecranul (în locul clipului video mic)
+ var wantPro=promoLive||(ride?cf.ride==='clip':(localIdle?localIdle==='clip':cf.idle==='clip'));
+ promoOn(live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
  if(live){box.style.display=useB?'none':'flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
   var sums=!ride||cf.rs;$('oh').textContent=sums&&o.h?o.h+' lei/oră':'';$('od').textContent=o.d+' km';$('of').textContent=sums?o.f+' lei':'';
   show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false&&!useB)showMap(o.a1,o.a2);else showMap(null,null)}
