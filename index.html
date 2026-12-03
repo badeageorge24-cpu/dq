@@ -188,7 +188,7 @@ html.car #logo .big{animation:none!important}
 #promo .plogo::before{content:"";position:absolute;left:-40px;right:-40px;top:-28px;bottom:-28px;border-radius:60px;background:radial-gradient(closest-side,rgba(45,212,191,.55),transparent);opacity:.15;z-index:-1;will-change:opacity;animation:lgA 2.4s ease-in-out infinite}
 @keyframes lgA{0%,100%{opacity:.1}50%{opacity:1}}
 @keyframes lgB{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
-html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:running!important}
+html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:running!important}html.car .plogo{filter:none!important}html.car .wi.clk.cs-analog svg{filter:none!important}
 #prQr svg{width:100%;height:100%;display:block}
 #promo .pslide:not(.on) .plogo,#promo .pslide:not(.on) .plogo::before{animation:none!important;will-change:auto}</style></head><body>
 <div id="pair"><h1>DRIVE IQ · ecran mașină</h1><p>Scrie codul din telefon: DRIVE IQ → 🚘 Tesla → „Prin internet”</p>
@@ -449,14 +449,17 @@ function tilesX(d,cf,t,live,ride){var x=d.x||{},idle=!live&&!ride;
  // T9 vremea
  show('twx',idle&&cf.twx);if(cf.twx&&wx&&wx.current){var w=WXI(wx.current);$('twxv').textContent=w[0]+' '+Math.round(wx.current.temperature_2m)+'°';$('twxs').textContent=w[1]+' · '+rainTxt()}
  // T5 harta ofertelor
- var om=idle&&cf.omap;$('tomap').style.display=om?'block':'none';if(om)drawOMap(hs);
+ var om=idle&&cf.omap;$('tomap').style.display=om?'block':'none';
+ // 03.12: harta cu ofertele se desenează doar când chiar se vede (nu sub wallpaper / poze / prezentare); în mașină, când nu se vede, o închidem de tot
+ var pe=$('promo'),omVis=om&&!fullMode&&!(pe&&pe.style.display==='block');
+ if(omVis)drawOMap(hs);else{omSized=0;if(omap&&CAR){try{omap.remove()}catch(e){}omap=null;olayer=null;omKey=''}}
  applyLayout()}
 var omap=null,olayer=null,omKey='';
 function geoP(q){return fetch('https://photon.komoot.io/api/?limit=1&'+BIAS()+'q='+encodeURIComponent(INBUC()?q+', București':q)).then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];if(!f)throw 0;
  var pr=f.properties||{};return {c:[f.geometry.coordinates[1],f.geometry.coordinates[0]],z:pr.district||pr.locality||pr.suburb||pr.city||''}})}
 var geoPC={};function geoPc(q){if(geoPC[q])return Promise.resolve(geoPC[q]);gcap(geoPC);return geoP(q).then(function(r){geoPC[q]=r;return r})}
-function drawOMap(hs){if(!window.L)return;EV('hartă curse');if(!omap){omap=L.map('omap',{zoomControl:false,attributionControl:true,zoomAnimation:!CAR,fadeAnimation:!CAR,markerZoomAnimation:!CAR});omap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(omap);omap.setView(MAPC(),MAPZ(11))}
- setTimeout(function(){omap.invalidateSize()},60);var pts=hs.filter(function(h){return h.a}).slice(-12),k=pts.map(function(h){return h.a+h.k}).join('|');if(k===omKey)return;omKey=k;
+var omSized=0;function drawOMap(hs){if(!window.L)return;if(!omap){EV('hartă curse');omap=L.map('omap',{zoomControl:false,attributionControl:true,zoomAnimation:!CAR,fadeAnimation:!CAR,markerZoomAnimation:!CAR});omap.attributionControl.setPrefix(false);L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}'+(CAR?'':'{r}')+'.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19,keepBuffer:CAR?0:2,updateWhenZooming:!CAR,updateWhenIdle:CAR}).addTo(omap);omap.setView(MAPC(),MAPZ(11))}
+ if(!omSized){omSized=1;setTimeout(function(){if(omap)omap.invalidateSize()},60)}var pts=hs.filter(function(h){return h.a}).slice(-12),k=pts.map(function(h){return h.a+h.k}).join('|');if(k===omKey)return;omKey=k;
  if(!pts.length){$('ominfo').textContent='📍 nicio ofertă cu adresă în ultima oră';if(olayer)olayer.remove();return}
  Promise.all(pts.map(function(h){return geoPc(h.a).then(function(r){return {r:r,h:h}}).catch(function(){return null})})).then(function(res){if(k!==omKey)return;if(olayer)olayer.remove();olayer=L.layerGroup().addTo(omap);
   var ok=res.filter(Boolean),zc={};ok.forEach(function(o){L.circleMarker(o.r.c,{radius:9,color:'#fff',weight:2,fillColor:KCOL(o.h.k),fillOpacity:.95}).addTo(olayer);if(o.r.z)zc[o.r.z]=(zc[o.r.z]||0)+1});
@@ -901,7 +904,7 @@ var bootAt=Date.now(),errN=0;function LITE(){return document.documentElement.cla
 setInterval(function(){if(PREVIEW||!topic)return;try{
  // 03.12: oferta veche din ultimul mesaj (fără mesaj de „a dispărut”) nu mai blochează curățarea; bonul în așteptare o amână cel mult o dată;
  // fără cod ținut minte (localStorage blocat) nu reîncărcăm – altfel pagina ar cere codul din nou
- var o=cur&&cur.o,oLive=!!o&&((cur.oa||0)+(Date.now()-curRecv))<Math.max(20000,((o.ttl)||15)*1000+6000),lim=(LITE()?20:40)*60000,up=Date.now()-bootAt;
+ var o=cur&&cur.o,oLive=!!o&&((cur.oa||0)+(Date.now()-curRecv))<Math.max(20000,((o.ttl)||15)*1000+6000),lim=(LITE()?8:40)*60000,up=Date.now()-bootAt;
  var busy=oLive||bonState==='confirm'||bonState==='sent'||bonState==='res'||(document.hidden===false&&$('qrbox').style.display==='flex')||(!!((cur&&cur.bon)||bonState)&&up<2*lim)||load('diq')!==code;
  var pm=performance&&performance.memory,mem=pm&&pm.jsHeapSizeLimit?pm.usedJSHeapSize/pm.jsHeapSizeLimit:0;
  if(!busy&&(up>lim||mem>(LITE()?.35:.45)||errN>40)){save('diqRl',String(Date.now()));location.reload()}}catch(e){}},60000);
