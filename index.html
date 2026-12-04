@@ -379,7 +379,7 @@ function promoX(cf,t,rd){var pk=cf.pk!=null?(','+cf.pk+','):',qr,ref,q,day,xmas,
  var ok={qr:!!cf.qr,ref:!!(cf.ic||(cf.nm&&String(cf.nm).trim())),q:true,day:true,xmas:m===11||(m===0&&dd<=10),band:true,price:true,thx:!!rd};if(rd&&cf.ride!=='normal')ok.day=false;
  document.querySelectorAll('#promo .pslide[data-k]').forEach(function(e){var k=e.getAttribute('data-k'),y=pk.indexOf(','+k+',')>=0&&ok[k];e.setAttribute('data-ok',y?'1':'0');if(!y&&e.classList.contains('on')){e.classList.remove('on');document.querySelector('#promo .pslide').classList.add('on')}});
  if(ok.ref){var ic=cf.ic?String(cf.ic):'';$('prNm').textContent=ic||String(cf.nm).trim();$('prNm').style.fontSize=!ic?'64px':ic.length>9?'38px':ic.length>6?'46px':'60px';
-  $('prRefK').textContent=ic?'ȘI TU EȘTI ȘOFER?':'CÂND ÎȚI IEI DRIVE IQ';$('prRefH').innerHTML=ic?'Cu codul meu ai<br><em>14 zile gratis.</em>':'Spune cine<br><em>te-a trimis.</em>';
+  $('prRefK').textContent=ic?'ȘI TU EȘTI ȘOFER?':'CÂND ÎȚI IEI DRIVE IQ';$('prRefH').innerHTML=ic?'Ia-ți și tu<br><em>DRIVE IQ.</em>':'Spune cine<br><em>te-a trimis.</em>';
   $('prRefL').textContent=ic?'CODUL MEU DE INVITAȚIE':'M-A TRIMIS';$('prRefS').textContent=ic?'îl scrii la activare':'șoferul tău de azi'}
  $('prDn').textContent=t.n||0;$('prDa').textContent=t.a||'0';$('prDw').textContent=(t.w||'–').replace(/ min$/,'').replace(/ /g,'');
  if(ok.qr&&prQrU!==cf.qr&&Date.now()-prQrT>120000){prQrU=cf.qr;var u=cf.qr,go=function(){try{var q=qrcode(0,'M');q.addData(u);q.make();$('prQr').innerHTML=q.createSvgTag({cellSize:8,margin:1,scalable:true})}catch(e){}};
