@@ -230,7 +230,8 @@ html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:runni
 <div id="toast"></div>
 <script>
 // browserul mașinii (Tesla) sau ?car=1: mod ușor (fără blur / umbre animate, hărți fără plăci duble, animații mai rare, curățare la 20 min)
-var CAR=/Tesla\//.test(navigator.userAgent)||/[?&]car=1/.test(location.search);if(CAR&&!/[?&]car=0/.test(location.search))document.documentElement.classList.add('car');
+// 04.12: unele versiuni de software Tesla nu mai scriu „Tesla/” în browser – mașina = Linux cu ecran tactil (calculatoarele Linux nu au ecran tactil)
+var CAR=/Tesla\//.test(navigator.userAgent)||/[?&]car=1/.test(location.search)||(/X11;.*Linux|Linux x86_64|aarch64/.test(navigator.userAgent)&&!/Android|Mobile/.test(navigator.userAgent)&&(navigator.maxTouchPoints||0)>0);if(CAR&&!/[?&]car=0/.test(location.search))document.documentElement.classList.add('car');
 
 var $=function(i){return document.getElementById(i)},enc=new TextEncoder(),RELAY='https://ntfy.sh/';
 var code=null,key=null,topic=null,es=null,cur=null,curRecv=0,lastId=null,lastMsgAt=0;
@@ -387,7 +388,7 @@ function promoX(cf,t,rd){var pk=cf.pk!=null?(','+cf.pk+','):',qr,ref,q,day,xmas,
 var ULTRA=false,mqOff=0,SAFE=0;
 function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:1,g:1,clk:0,ride:'normal',rs:1,map:1};
  // 03.12: 🪶 mod ultra-ușor (din telefon): fără poză de fundal, fără hartă, fără prezentare, fără MQTT – doar cifrele și oferta
- ULTRA=CAR&&(cf.ul===true||SAFE>=2);
+ ULTRA=(CAR&&cf.ul===true)||SAFE>=2;
  if(ULTRA&&mqC.length){mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];mqOff=1}else if(!ULTRA&&SAFE<1&&mqOff&&topic){mqOff=0;mqStart()}
  if(CAR){var lite=cf.lite!==false&&!/[?&]car=0/.test(location.search);if(document.documentElement.classList.contains('car')!==lite)document.documentElement.classList.toggle('car',lite)}
  var D=new Date(),hm=('0'+D.getHours()).slice(-2)+':'+('0'+D.getMinutes()).slice(-2),dt=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()];
@@ -954,8 +955,8 @@ setInterval(function(){if(PREVIEW||!topic)return;try{
  // 03.12: mod sigur automat – dacă browserul mașinii închide pagina de 2 ori în 30 min, pagina renunță singură (doar azi) la ce ar putea-o
  // încărca: întâi legătura MQTT (rămâne releul ntfy: ofertele, cursa și bonul vin la fel), la încă o închidere și la poza de fundal.
  var sf={},today=new Date().toDateString(),crNow=hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000);try{sf=JSON.parse(load('diqSafe')||'{}')||{}}catch(e){sf={}}
- if(sf.d!==today)sf={d:today,l:0};if(CAR&&crNow&&J.length>=2&&Date.now()-hb.t<30*60000&&hb.t-J[J.length-2].t<30*60000){sf.l=Math.min(2,(sf.l||0)+1);save('diqSafe',JSON.stringify(sf))}
- SAFE=CAR?(sf.l||0):0;
+ if(sf.d!==today)sf={d:today,l:0};if(crNow&&J.length>=2&&Date.now()-hb.t<30*60000&&hb.t-J[J.length-2].t<30*60000){sf.l=Math.min(2,(sf.l||0)+1);save('diqSafe',JSON.stringify(sf))}
+ SAFE=sf.l||0;
  save('diqHbC','0');
  function beat(){try{var pm=performance&&performance.memory;save('diqHb',JSON.stringify({t:Date.now(),up:Math.round((Date.now()-bootAt)/60000),m:fullMode||'căsuțe',w:wallKey||'',o:!!(cur&&cur.o),ev:diqEv,mb:pm?Math.round(pm.usedJSHeapSize/1048576):0,v:document.hidden?'h':'',evs:diqEvs.slice(-4).map(function(e){return e.x+' '+e.s+'s'}).join(' → '),hs:document.hidden&&hidAt?Math.round((Date.now()-hidAt)/1000):0,dn:document.getElementsByTagName('*').length}))}catch(e){}}
  var hidAt=0;document.addEventListener('visibilitychange',function(){hidAt=document.hidden?Date.now():0;EV(document.hidden?'pagina ascunsă (alt ecran)':'pagina din nou vizibilă');beat()});
@@ -963,7 +964,7 @@ setInterval(function(){if(PREVIEW||!topic)return;try{
  beat();setInterval(beat,5000);
  addEventListener('pagehide',function(){save('diqHbC','1')});addEventListener('beforeunload',function(){save('diqHbC','1')});
  if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)&&load('diqCrSeen')!==String(hb.t)){save('diqCrSeen',String(hb.t));var e=document.createElement('div');e.id='crashj';
-  e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')+(h.dis?' · <b>aruncată de browser</b>':'')+(h.v==='h'?' · era ascunsă de '+h.hs+' s':'')+(h.dn?' · '+h.dn+' el.':'')+(h.evs?'<br><span style="color:#94a3b8;font-size:.9em">&nbsp;&nbsp;↳ '+h.evs+'</span>':'')}).join('<br>')+(SAFE?'<br><b style="color:#fbbf24">Mod sigur pornit azi: '+(SAFE>=2?'fără MQTT și fără poza de fundal':'fără MQTT (ofertele vin prin releu)')+'</b>':'')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
+  e.innerHTML='<b>Browserul mașinii a închis pagina</b> <span style="color:#94a3b8;font-size:.85em">· mod mașină: '+(CAR?'da':'NU')+' · '+((navigator.userAgent.match(/Tesla\/[\d.]+|Chrom[a-z]*\/\d+/)||['?'])[0])+' · tactil '+(navigator.maxTouchPoints||0)+'</span><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')+(h.dis?' · <b>aruncată de browser</b>':'')+(h.v==='h'?' · era ascunsă de '+h.hs+' s':'')+(h.dn?' · '+h.dn+' el.':'')+(h.evs?'<br><span style="color:#94a3b8;font-size:.9em">&nbsp;&nbsp;↳ '+h.evs+'</span>':'')}).join('<br>')+(SAFE?'<br><b style="color:#fbbf24">Mod sigur pornit azi: '+(SAFE>=2?'fără MQTT și fără poza de fundal':'fără MQTT (ofertele vin prin releu)')+'</b>':'')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
   document.body.appendChild(e);e.style.display='block';var hide=function(){try{e.style.display='none';e.parentNode&&e.parentNode.removeChild(e)}catch(x){}};e.addEventListener('click',hide);e.addEventListener('touchstart',hide);setTimeout(hide,20000)}})();
 if(PREVIEW){document.body.classList.add('pv');$('pair').style.display='none';$('wrap').style.display='flex'}else start(decodeURIComponent(location.hash.slice(1))||load('diq')||'');
 </script>
