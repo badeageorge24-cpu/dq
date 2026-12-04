@@ -949,18 +949,21 @@ setInterval(function(){if(PREVIEW||!topic)return;try{
 // (browserul mașinii a închis-o), la următoarea deschidere apare un rând cu ora, după cât timp și ce era pe ecran.
 (function(){if(PREVIEW)return;var hb=null,rl=+(load('diqRl')||0),cl=load('diqHbC');try{hb=JSON.parse(load('diqHb')||'null')}catch(e){}
  var J=[];try{J=JSON.parse(load('diqCrash')||'[]')}catch(e){J=[]}
- if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){J.push(hb);J=J.slice(-8);save('diqCrash',JSON.stringify(J))}
+ // 04.12: aflăm și DE CE: tab aruncat de browser (document.wasDiscarded) sau pagina era ascunsă (alt ecran Tesla deschis)
+ if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){try{if(document.wasDiscarded)hb.dis=1}catch(e){}J.push(hb);J=J.slice(-8);save('diqCrash',JSON.stringify(J))}
  // 03.12: mod sigur automat – dacă browserul mașinii închide pagina de 2 ori în 30 min, pagina renunță singură (doar azi) la ce ar putea-o
  // încărca: întâi legătura MQTT (rămâne releul ntfy: ofertele, cursa și bonul vin la fel), la încă o închidere și la poza de fundal.
  var sf={},today=new Date().toDateString(),crNow=hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000);try{sf=JSON.parse(load('diqSafe')||'{}')||{}}catch(e){sf={}}
  if(sf.d!==today)sf={d:today,l:0};if(CAR&&crNow&&J.length>=2&&Date.now()-hb.t<30*60000&&hb.t-J[J.length-2].t<30*60000){sf.l=Math.min(2,(sf.l||0)+1);save('diqSafe',JSON.stringify(sf))}
  SAFE=CAR?(sf.l||0):0;
  save('diqHbC','0');
- function beat(){try{var pm=performance&&performance.memory;save('diqHb',JSON.stringify({t:Date.now(),up:Math.round((Date.now()-bootAt)/60000),m:fullMode||'căsuțe',w:wallKey||'',o:!!(cur&&cur.o),ev:diqEv,mb:pm?Math.round(pm.usedJSHeapSize/1048576):0}))}catch(e){}}
+ function beat(){try{var pm=performance&&performance.memory;save('diqHb',JSON.stringify({t:Date.now(),up:Math.round((Date.now()-bootAt)/60000),m:fullMode||'căsuțe',w:wallKey||'',o:!!(cur&&cur.o),ev:diqEv,mb:pm?Math.round(pm.usedJSHeapSize/1048576):0,v:document.hidden?'h':'',hs:document.hidden&&hidAt?Math.round((Date.now()-hidAt)/1000):0,dn:document.getElementsByTagName('*').length}))}catch(e){}}
+ var hidAt=0;document.addEventListener('visibilitychange',function(){hidAt=document.hidden?Date.now():0;EV(document.hidden?'pagina ascunsă (alt ecran)':'pagina din nou vizibilă');beat()});
+ document.addEventListener('freeze',function(){EV('înghețată de browser');beat()});
  beat();setInterval(beat,5000);
  addEventListener('pagehide',function(){save('diqHbC','1')});addEventListener('beforeunload',function(){save('diqHbC','1')});
  if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)&&load('diqCrSeen')!==String(hb.t)){save('diqCrSeen',String(hb.t));var e=document.createElement('div');e.id='crashj';
-  e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')}).join('<br>')+(SAFE?'<br><b style="color:#fbbf24">Mod sigur pornit azi: '+(SAFE>=2?'fără MQTT și fără poza de fundal':'fără MQTT (ofertele vin prin releu)')+'</b>':'')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
+  e.innerHTML='<b>Browserul mașinii a închis pagina</b><br>'+J.slice(-5).reverse().map(function(h){var d=new Date(h.t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' · după '+h.up+' min · '+h.m+(h.w?' '+h.w:'')+(h.o?' · ofertă pe ecran':'')+(h.mb?' · '+h.mb+' MB':'')+(h.ev?' · ultimul: '+h.ev:'')+(h.dis?' · <b>aruncată de browser</b>':'')+(h.v==='h'?' · era ascunsă de '+h.hs+' s':'')+(h.dn?' · '+h.dn+' el.':'')}).join('<br>')+(SAFE?'<br><b style="color:#fbbf24">Mod sigur pornit azi: '+(SAFE>=2?'fără MQTT și fără poza de fundal':'fără MQTT (ofertele vin prin releu)')+'</b>':'')+'<br><span style="color:#94a3b8">Fă o poză și trimite-o. (dispare singur)</span>';
   document.body.appendChild(e);e.style.display='block';var hide=function(){try{e.style.display='none';e.parentNode&&e.parentNode.removeChild(e)}catch(x){}};e.addEventListener('click',hide);e.addEventListener('touchstart',hide);setTimeout(hide,20000)}})();
 if(PREVIEW){document.body.classList.add('pv');$('pair').style.display='none';$('wrap').style.display='flex'}else start(decodeURIComponent(location.hash.slice(1))||load('diq')||'');
 </script>
