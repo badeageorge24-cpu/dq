@@ -289,9 +289,9 @@ function MqLite(url,tp,onMsg){var me=this,ws=null,buf=new Uint8Array(0),ping=0,r
  me.publish=function(t,x){if(me.connected)send(pk(48,str(t).concat(Array.prototype.slice.call(enc.encode(x)))))};
  me.end=function(){dead=true;clearTimeout(rt);if(ws&&ws.readyState===1)send(new Uint8Array([224,0]));again()};
  open()}
-// 05.12: MQTT rămâne pornit și în modul sigur / ultra-ușor (clientul e mic) – altfel ecranul nu se mai schimba: cursa, starea și restul vin doar pe MQTT. Acolo: un singur broker.
+// 05.12: MQTT rămâne pornit și în modul sigur / ultra-ușor (clientul e mic) – altfel ecranul nu se mai schimba: cursa, starea și restul vin doar pe MQTT. Ambele brokere – dacă unul cade, merge celălalt.
 function mqStart(){if(PREVIEW)return;mqOff=0;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
- ((LITE()||ULTRA||SAFE>=1)?MQ.slice(0,1):MQ).forEach(function(u){try{mqC.push(new MqLite(u,'diq/'+topic,function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p)}}))}catch(e){}})}
+ (LITE()?MQ.slice(0,1):MQ).forEach(function(u){try{mqC.push(new MqLite(u,'diq/'+topic,function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p)}}))}catch(e){}})}
 async function takeMq(b64){try{var d=await dec(b64);if(d&&d.z)d=await inflate(d.z);try{if(d.o)EV('ofertă');if(d.ride)EV('în cursă');else if(cur&&cur.ride)EV('cursă terminată');if(d.bon)EV('fereastră bon')}catch(e){}var at=Math.min(d.at||Date.now(),Date.now());if(at<=lastMsgAt)return;lastMsgAt=at;cur=d;curRecv=at;keepLast(d,at);draw()}catch(e){}}
 function mqPub(sub,b64){mqC.forEach(function(c){try{if(c.connected)c.publish('diq/'+topic+sub,b64)}catch(e){}})}
 async function poll(){try{var r=await fetch(RELAY+topic+'/json?poll=1&since=latest',{cache:'no-store'});var tx=await r.text();
@@ -388,7 +388,7 @@ function promoX(cf,t,rd){var pk=cf.pk!=null?(','+cf.pk+','):',qr,ref,q,day,xmas,
   if(window.qrcode)go();else{var sc=document.createElement('script');sc.src='https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';sc.onload=go;sc.onerror=function(){prQrU='';prQrT=Date.now();try{sc.remove()}catch(e){}};document.head.appendChild(sc)}}}
 var ULTRA=false,NOWALL=false,mqOff=0,SAFE=0;
 function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:1,g:1,clk:0,ride:'normal',rs:1,map:1};
- // 03.12: 🪶 mod ultra-ușor (din telefon): fără poză de fundal, fără hartă, fără prezentare (MQTT rămâne, pe un singur broker) – doar cifrele și oferta
+ // 03.12: 🪶 mod ultra-ușor (din telefon): fără poză de fundal, fără hartă, fără prezentare (MQTT rămâne) – doar cifrele și oferta
  ULTRA=(CAR&&cf.ul===true)||SAFE>=2;
  // 05.12: fără fundal doar când șoferul a ales 🪶 ultra-ușor; în modul sigur automat fundalul rămâne și pulsează (mai rar)
  NOWALL=CAR&&cf.ul===true;   // tot ce ai ales tu (fundal, prezentare, hartă) rămâne în modul sigur; dispare doar la ultra-ușor ales de tine
@@ -959,7 +959,7 @@ setInterval(function(){if(PREVIEW||!topic)return;try{
  // 04.12: aflăm și DE CE: tab aruncat de browser (document.wasDiscarded) sau pagina era ascunsă (alt ecran Tesla deschis)
  if(hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000)){try{if(document.wasDiscarded)hb.dis=1}catch(e){}J.push(hb);J=J.slice(-8);save('diqCrash',JSON.stringify(J))}
  // 03.12: mod sigur automat – dacă browserul mașinii închide pagina de 2 ori în 30 min, pagina renunță singură (doar azi) la ce ar putea-o
- // încărca (05.12: MQTT rămâne, pe un singur broker – fără el ecranul nu se mai schimba).
+ // încărca (05.12: MQTT rămâne – fără el ecranul nu se mai schimba).
  var sf={},today=new Date().toDateString(),crNow=hb&&cl!=='1'&&!(rl&&rl>=hb.t-15000);try{sf=JSON.parse(load('diqSafe')||'{}')||{}}catch(e){sf={}}
  if(sf.d!==today)sf={d:today,l:0};if(crNow&&J.length>=2&&Date.now()-hb.t<30*60000&&hb.t-J[J.length-2].t<30*60000){sf.l=Math.min(2,(sf.l||0)+1);save('diqSafe',JSON.stringify(sf))}
  SAFE=sf.l||0;
