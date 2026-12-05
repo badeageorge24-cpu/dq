@@ -339,7 +339,7 @@ function setFull(m){if(m==='clip')m='logo';/* 03.12: în locul clipului video ru
  f.style.display=m?'flex':'none';l.style.display=m==='logo'?'flex':'none';v.style.display=m==='clip'?'block':'none';$('wall').style.display=m==='wall'?'flex':'none';$('slide').style.display=m==='slides'?'block':'none';
  if(m==='clip'){var fb=function(){if(fullMode==='clip'&&(v.paused||v.currentTime<0.1)){v.style.display='none';l.style.display='flex'}};
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(fb)}catch(e){fb()}setTimeout(fb,4000)}else{try{v.pause()}catch(e){}}}
-$('bclip').onclick=function(){manual=!manual;draw()};$('full').onclick=function(){if(manual){manual=false;draw()}};
+$('bclip').onclick=function(){manual=!manual;draw()};$('full').onclick=function(){if(manual){manual=false;draw()}};document.addEventListener('click',function(e){try{if(manual&&e.target.closest&&e.target.closest('#promo')){manual=false;draw()}}catch(x){}});
 var wx=null,wxAt=0,wxLoc='';
 function WXI(c){var w=WX[c.weather_code]||['🌡',''];if(c.is_day===0){if(c.weather_code===0)w=['🌙','senin'];else if(c.weather_code<=2)w=['☁',w[1]]}return w}
 var WX={0:['☀','senin'],1:['🌤','mai mult senin'],2:['⛅','parțial noros'],3:['☁','noros'],45:['🌫','ceață'],48:['🌫','ceață'],51:['🌦','burniță'],53:['🌦','burniță'],55:['🌧','burniță'],61:['🌦','ploaie slabă'],63:['🌧','ploaie'],65:['🌧','ploaie puternică'],66:['🌧','ploaie înghețată'],67:['🌧','ploaie înghețată'],71:['🌨','ninsoare slabă'],73:['🌨','ninsoare'],75:['❄','ninsoare puternică'],77:['🌨','ninsoare'],80:['🌦','averse'],81:['🌧','averse'],82:['⛈','averse puternice'],85:['🌨','averse de ninsoare'],86:['🌨','averse de ninsoare'],95:['⛈','furtună'],96:['⛈','furtună cu grindină'],99:['⛈','furtună cu grindină']};
@@ -403,8 +403,9 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  var useB=live&&cf.ob!==false,obE=$('ob');if(obE)obE.style.display=useB?'block':'none';if(useB&&obE){try{obDraw(o,t,!ride||!!cf.rs)}catch(e){}}
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
  // 03.12: „Clipul de prezentare” = acum prezentarea DRIVE IQ pe tot ecranul (în locul clipului video mic)
- var wantPro=promoLive||(ride?cf.ride==='clip':(localIdle?localIdle==='clip':cf.idle==='clip'));
- promoOn(NOWALL||live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
+ // 05.12: butonul 📺 de sus (manual) pornește tot prezentarea – înainte arăta doar sigla DRIVE IQ
+ var wantPro=promoLive||manual||(ride?cf.ride==='clip':(localIdle?localIdle==='clip':cf.idle==='clip'));
+ promoOn(NOWALL||live||(ride&&cf.ride==='black'&&!manual)||d.pv||layOn||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
  if(live){box.style.display=useB?'none':'flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
   var sums=!ride||cf.rs;$('oh').textContent=sums&&o.h?o.h+' lei/oră':'';$('od').textContent=o.d+' km';$('of').textContent=sums?o.f+' lei':'';
   show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false&&!useB)showMap(o.a1,o.a2);else showMap(null,null)}
