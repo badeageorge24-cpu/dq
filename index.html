@@ -201,7 +201,7 @@ html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:runni
 <div class="t" id="tg"><div class="l">OBIECTIV</div><div class="v" id="g">–</div><svg id="gring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" id="gfg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/><text x="60" y="62" id="gpct">0%</text></svg><div class="s" id="gs">din ziua de azi</div></div>
 <div class="t" id="tc" style="display:none"><div class="v" id="clk">--:--</div><div class="s" id="dat"></div></div>
 <div class="t" id="tn" style="display:none"><div class="l">CURSE AZI</div><div class="v" id="nn">–</div><div class="s" id="nw"></div></div>
-<div class="t" id="tkm" style="display:none"><div class="l">KM AZI</div><div class="v" id="km">–</div><div class="s">GPS, toată tura</div></div>
+<div class="t" id="tkm" style="display:none"><div class="l" id="kml">KM AZI</div><div class="v" id="km">–</div><div class="s">GPS, toată tura</div></div>
 <div class="t" id="tlpk" style="display:none"><div class="l">LEI / KM AZI</div><div class="v" id="lpk">–</div><div class="s">media curselor</div></div>
 <div class="t" id="tlast" style="display:none"><div class="l">ULTIMA CURSĂ</div><div class="v money" id="lst">–</div><div class="s" id="lsts"></div></div>
 <div class="t" id="tbon" style="display:none"><div class="l">🏆 BONUSURI</div><div class="list" id="bonl"></div></div>
@@ -416,7 +416,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
   else{show('ridebox',0);show('ta',cf.a);show('tph',cf.ph);show('tg',cf.g);show('tc',cf.clk);
    if(!cf.a&&!cf.ph&&!cf.g&&!cf.clk)show('tc',1)}}
  // căsuțe noi
- $('nn').textContent=t.n;$('nw').textContent=t.w+' lucrate';$('km').textContent=t.km||'–';$('lpk').textContent=t.lpk||'–';
+ $('nn').textContent=t.n;$('nw').textContent=t.w+' lucrate';$('km').textContent=t.km||'–';$('kml').textContent=t.kmL&&t.kmL.indexOf('TUR')===0?'KM TURĂ':'KM AZI';$('lpk').textContent=t.lpk||'–';
  if(t.last){$('lst').textContent=t.last.f;$('lsts').textContent=t.last.p+' · acum '+t.last.m+' min'}else{$('lst').textContent='–';$('lsts').textContent=''}
  if(!live&&!ride){show('tn',cf.n);show('tkm',cf.km);show('tlast',cf.last);show('tlpk',cf.lpk)}else{show('tn',0);show('tkm',0);show('tlast',0);show('tlpk',0)}
  if(!live&&!ride&&!cf.a&&!cf.ph&&!cf.g&&!cf.clk&&!cf.n&&!cf.km&&!cf.last&&!cf.lpk)show('tc',1);else if(!live&&!ride)show('tc',cf.clk);
@@ -870,7 +870,7 @@ function drawWall(d,cf,t,hm,dt,ride){var w=cf.wall||'night';if(!(w in WALLS))w='
  clockSet(hm,cf.cs||'std');wSet('dat','',dt);wSet('msg','',cf.wmsg||cf.msg||'');
  for(var k in WMONEY)if(wEls[k])wEls[k].style.display=hide?'none':'';
  wSet('a','💰',t.a+' lei','AZI');wSet('n','🚗',String(t.n),t.n==1?'CURSĂ AZI':'CURSE AZI');wSet('ph','📈',t.ph+' lei/oră','RITM AZI');
- wSet('g','🎯',t.g<0?'–':t.g+'%',x.gv?'DIN '+x.gv+' LEI':'OBIECTIV');wSet('km','🛣',(t.km||'–')+' km','AZI, GPS');wSet('w','⏱',t.w||'–','LUCRATE AZI');
+ wSet('g','🎯',t.g<0?'–':t.g+'%',x.gv?'DIN '+x.gv+' LEI':'OBIECTIV');wSet('km','🛣',(t.km||'–')+' km',t.kmL||'AZI, GPS');wSet('w','⏱',t.w||'–','LUCRATE AZI');
  if(t.last)wSet('last','🧾',t.last.p+' '+t.last.f,'ULTIMA · ACUM '+t.last.m+' MIN');else wSet('last','🧾','–','ULTIMA CURSĂ');
  drawWall2(x,t,ride,cf);drawWall3(x,t,ride,cf);
  if(wEls.wx){if(wx&&wx.current){var c=wx.current,wc=WXI(c),txt=wc[1];try{txt+=' · '+Math.round(wx.daily.temperature_2m_min[0])+'° / '+Math.round(wx.daily.temperature_2m_max[0])+'°'}catch(e){}
