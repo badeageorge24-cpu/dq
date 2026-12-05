@@ -391,7 +391,7 @@ function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:
  // 03.12: 🪶 mod ultra-ușor (din telefon): fără poză de fundal, fără hartă, fără prezentare (MQTT rămâne, pe un singur broker) – doar cifrele și oferta
  ULTRA=(CAR&&cf.ul===true)||SAFE>=2;
  // 05.12: fără fundal doar când șoferul a ales 🪶 ultra-ușor; în modul sigur automat fundalul rămâne și pulsează (mai rar)
- NOWALL=CAR&&cf.ul===true;
+ NOWALL=CAR&&cf.ul===true;   // tot ce ai ales tu (fundal, prezentare, hartă) rămâne în modul sigur; dispare doar la ultra-ușor ales de tine
  if(mqOff&&topic){mqOff=0;mqStart()}
  if(CAR){var lite=cf.lite!==false&&!/[?&]car=0/.test(location.search);if(document.documentElement.classList.contains('car')!==lite)document.documentElement.classList.toggle('car',lite)}
  var D=new Date(),hm=('0'+D.getHours()).slice(-2)+':'+('0'+D.getMinutes()).slice(-2),dt=ZI[D.getDay()]+', '+D.getDate()+' '+LU[D.getMonth()];
@@ -404,7 +404,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
  // 03.12: „Clipul de prezentare” = acum prezentarea DRIVE IQ pe tot ecranul (în locul clipului video mic)
  var wantPro=promoLive||(ride?cf.ride==='clip':(localIdle?localIdle==='clip':cf.idle==='clip'));
- promoOn(ULTRA||live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
+ promoOn(NOWALL||live||(ride&&cf.ride==='black')||d.pv||layOn||manual||(localIdle&&!ride&&localIdle!=='clip')?{}:(wantPro&&!cf.promo?Object.assign({},cf,{promo:true}):cf),t,!!d.ride);
  if(live){box.style.display=useB?'none':'flex';box.className=o.k;$('op').textContent=o.p.toUpperCase()+(o.pay=='CASH'&&(!ride||cf.rs)?' · 💵 CASH':'');$('okm').textContent=o.km;
   var sums=!ride||cf.rs;$('oh').textContent=sums&&o.h?o.h+' lei/oră':'';$('od').textContent=o.d+' km';$('of').textContent=sums?o.f+' lei':'';
   show('tph',0);show('tg',0);show('tc',0);show('ridebox',0);show('ta',!ride&&cf.a);if(cf.map!==false&&!useB)showMap(o.a1,o.a2);else showMap(null,null)}
@@ -488,7 +488,7 @@ function tilesX(d,cf,t,live,ride){var x=d.x||{},idle=!live&&!ride;
  // T9 vremea
  show('twx',idle&&cf.twx);if(cf.twx&&wx&&wx.current){var w=WXI(wx.current);$('twxv').textContent=w[0]+' '+Math.round(wx.current.temperature_2m)+'°';$('twxs').textContent=w[1]+' · '+rainTxt()}
  // T5 harta ofertelor
- var om=idle&&cf.omap&&!ULTRA;$('tomap').style.display=om?'block':'none';
+ var om=idle&&cf.omap&&!NOWALL;$('tomap').style.display=om?'block':'none';
  // 03.12: harta cu ofertele se desenează doar când chiar se vede (nu sub wallpaper / poze / prezentare); în mașină, când nu se vede, o închidem de tot
  var pe=$('promo'),omVis=om&&!fullMode&&!(pe&&pe.style.display==='block');
  if(omVis)drawOMap(hs);else{omSized=0;if(omap&&CAR){try{omap.remove()}catch(e){}omap=null;olayer=null;omKey=''}}
