@@ -525,8 +525,10 @@ $('rlay').onclick=function(){layOn=!layOn;$('laybar').style.display=layOn?'flex'
 $('rchg').onclick=function(){chgAt=Date.now();save('diqChg',String(chgAt));draw()};$('chgbox').onclick=function(){chgAt=0;save('diqChg',null);draw()};
 $('rqr').onclick=function(){openQr()};
 // 03.12: 📺 = prezentarea DRIVE IQ pornită de aici (ex. live pe TikTok), peste setarea din telefon; încă o atingere o oprește
-var promoLive=false;try{promoLive=localStorage.getItem('diqPromoLive')==='1'}catch(e){}
-$('rpro').onclick=function(){promoLive=!promoLive;try{localStorage.setItem('diqPromoLive',promoLive?'1':'0')}catch(e){}$('rpro').className=promoLive?'on':'';toast(promoLive?'📺 Prezentarea DRIVE IQ pornită':'Prezentarea oprită');try{draw()}catch(e){}};$('qrbox').onclick=function(){$('qrbox').style.display='none'};
+// 05.12: 📺 pornit de mână ține cel mult 2 ore (înainte rămânea pornit pentru totdeauna și fundalul nu mai revenea)
+var promoLive=false;try{var pl0=localStorage.getItem('diqPromoLive')||'';promoLive=pl0.length>1&&Date.now()-(+pl0)<2*3600000}catch(e){}
+setInterval(function(){try{if(promoLive&&Date.now()-(+(localStorage.getItem('diqPromoLive')||0))>2*3600000){promoLive=false;localStorage.setItem('diqPromoLive','0');$('rpro').className='';draw()}}catch(e){}},60000);
+$('rpro').onclick=function(){promoLive=!promoLive;try{localStorage.setItem('diqPromoLive',promoLive?String(Date.now()):'0')}catch(e){}$('rpro').className=promoLive?'on':'';toast(promoLive?'📺 Prezentarea DRIVE IQ pornită (cel mult 2 ore; atinge iar 📺 ca s-o oprești)':'Prezentarea oprită – revine fundalul');try{draw()}catch(e){}};$('qrbox').onclick=function(){$('qrbox').style.display='none'};
 $('rpz').onclick=function(){var b=$('rpz'),x=(cur&&cur.x)||{},paused=!!x.pause,c=paused?'resume':'pause';
  if(pzState!=='confirm'){pzState='confirm';b.className='warn';b.textContent=paused?'▶ Reiau tura?':'☕ Pun pauză?';toast('Atinge din nou ca să confirmi');clearTimeout(pzTimer);pzTimer=setTimeout(function(){pzState='';draw()},5000);return}
  pzState='sent';b.textContent='…';sendCmd(c).then(function(){toast(paused?'▶ Tura se reia…':'⏸ Tura intră pe pauză…')}).catch(function(){toast('Nu am putut trimite')});clearTimeout(pzTimer);pzTimer=setTimeout(function(){pzState='';draw()},4000)};
