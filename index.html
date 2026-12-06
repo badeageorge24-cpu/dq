@@ -284,7 +284,7 @@ function MqLite(url,tp,onMsg){var me=this,ws=null,buf=new Uint8Array(0),ping=0,r
  function open(){if(dead)return;try{ws=new WebSocket(url,'mqtt')}catch(e){again();return}ws.binaryType='arraybuffer';
   ct=setTimeout(again,10000);
   ws.onopen=function(){send(pk(16,str('MQTT').concat([4,2,0,60],str('diqp'+Math.random().toString(36).slice(2,10)))))};
-  ws.onmessage=function(ev){if(!(ev.data instanceof ArrayBuffer))return;rx=Date.now();var a=new Uint8Array(ev.data),n=new Uint8Array(buf.length+a.length);n.set(buf);n.set(a,buf.length);buf=n;if(buf.length>65536){again();return}eat()};
+  ws.onmessage=function(ev){if(!(ev.data instanceof ArrayBuffer))return;rx=Date.now();var a=new Uint8Array(ev.data),n=new Uint8Array(buf.length+a.length);n.set(buf);n.set(a,buf.length);buf=n;if(buf.length>524288){again();return}eat()};
   ws.onclose=ws.onerror=function(){again()}}
  me.publish=function(t,x){if(me.connected)send(pk(48,str(t).concat(Array.prototype.slice.call(enc.encode(x)))))};
  me.end=function(){dead=true;clearTimeout(rt);if(ws&&ws.readyState===1)send(new Uint8Array([224,0]));again()};
@@ -941,6 +941,11 @@ $('go').onclick=function(){start($('code').value)};$('code').onkeydown=function(
 $('chg').onclick=function(){save('diq',null);save('diqLast',null);if(es)es.close();es=null;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];code=null;cur=null;topic=null;key=null;lastId=null;lastMsgAt=0;
  ['ob','promo','cashbox','bonbar','waitbar','pausebox','chgbox','hello','qrbox','ticker','phs','rbar','laybar'].forEach(function(i){var e=$(i);if(e)e.style.display='none'});setFull('');showPair('')};
 setInterval(draw,1000);setInterval(function(){if(topic)poll()},30000);
+// 07.12: telefonul trimitea (MQTT conectat, „acum 9 s”), dar pagina nu mai primea nimic de o oră („acum 1 h”, bateria veche, bonul nu apărea).
+// Dacă pagina nu a primit nimic 90 s: cere telefonului să trimită și pe ntfy (comanda „wake”) și, după 2,5 min, se reconectează la MQTT.
+var wakeAt=0,mqRe=0;setInterval(function(){if(PREVIEW||!topic||!key)return;var n=Date.now(),idle=n-(curRecv||0);
+ if(idle>90000&&n-wakeAt>60000){wakeAt=n;EV('cer retrimitere');try{sendCmd('wake')}catch(e){}}
+ if(idle>150000&&n-mqRe>150000){mqRe=n;EV('reconectare mqtt');try{mqStart()}catch(e){};try{listen()}catch(e){}}},15000);
 // 30.11: „Browser s-a închis neașteptat” – browserul mașinii închide pagina când adună prea multă memorie în ore de mers.
 // Pagina se curăță singură: o reîncărcare scurtă la ~40 min, doar când NU e ofertă / bon pe ecran (codul rămâne ținut minte,
 // ultima stare vine imediat din releu). Și mai devreme dacă memoria paginii crește mult sau apar multe erori.
