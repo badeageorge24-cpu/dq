@@ -31,6 +31,8 @@ body.big .t .v{font-size:12vw}body.big .t .l{font-size:3.1vw}body.big .t .s{font
 #oaddr{display:none;margin-top:1.6vw;width:92%;text-align:left}#oaddr div{font-size:2.9vw;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.3vw 0}
 .withmap #oaddr div{font-size:2.1vw}
 #bonbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:3vw;z-index:960;background:#16a34a;color:#fff;border:.4vw solid #bbf7d0;border-radius:5vw;padding:1.6vw 4vw;font-size:3.6vw;font-weight:900;box-shadow:0 0 3vw rgba(22,163,74,.6);white-space:nowrap}
+#cardbar{display:none;position:fixed;right:2.5vw;bottom:3.4vw;z-index:961;background:rgba(15,23,42,.85);color:#bfdbfe;border:.3vw solid #60a5fa;border-radius:4vw;padding:1vw 2.4vw;font-size:2.2vw;font-weight:800;white-space:nowrap}
+#cardbar.confirm{background:#1d4ed8;color:#fff}body.pv #cardbar{display:none!important}
 #bonbar.confirm{background:#ca8a04;border-color:#fde68a}#bonbar.sent{background:#334155;border-color:#94a3b8}#bonbar.ok{background:#15803d}#bonbar.bad{background:#b91c1c;border-color:#fecaca}
 #cashbox{display:none;position:fixed;inset:0;z-index:940;background:radial-gradient(ellipse at 50% 30%,#14532d,#020617 75%);flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #cashbox .ct{font-size:3.4vw;font-weight:900;letter-spacing:.4vw;color:#bbf7d0}#cashamt{font-size:14vw;font-weight:900;line-height:1.05}#cashsub{font-size:2.8vw;color:#d1fae5;margin:.5vw 0 10vw}
@@ -217,7 +219,7 @@ html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:runni
 <div id="full"><video id="vid" src="clip.mp4" muted loop playsinline preload="none"></video><div id="wall"><div id="wbg"></div><canvas id="wcv"></canvas><div id="wgrid"></div></div><img id="slide" alt=""><div id="logo"><div class="bolt">⚡</div><div class="big">DRIVE IQ</div><div class="tag">asistentul șoferului de ridesharing</div></div></div>
 <button id="bclip" title="clipul de prezentare">🎬</button>
 <div id="cashbox"><div class="ct">💵 DE PLATĂ · NUMERAR</div><div id="cashamt">0,00 lei</div><div id="cashsub"></div></div>
-<button id="bonbar"></button>
+<button id="bonbar"></button><button id="cardbar">💳 A plătit cu cardul</button>
 <div id="waitbar"></div>
 <div class="ov" id="pausebox"><div class="l1">☕ PAUZĂ</div><div class="big" id="pzt">0:00</div><div class="l2" id="pzw"></div></div>
 <div class="ov" id="chgbox"><div class="l1">🔌 LA ÎNCĂRCARE</div><div class="big" id="cgt">0:00</div><div class="row3"><div>azi<b class="money" id="cga">–</b></div><div>km azi<b id="cgk">–</b></div><div>lei / kWh<b class="money" id="cgl">–</b></div></div><div class="x">atinge ecranul ca să închizi</div></div>
@@ -326,10 +328,15 @@ function showMap(a1,a2){var box=$('mapbox');if(a1&&a2&&!window.L)needL();if(!win
 function ago(ms){var m=Math.round(ms/60000);return m<1?'acum':m<60?'acum '+m+' min':'acum '+Math.floor(m/60)+' h'}
 var mode0='',manual=false,fullMode='',bonState='',bonId=0,bonTimer=null,bonResShown=0;
 function shortAddr(a){return(a||'').replace(/,?\s*(Bucure[șşs]ti|Bucharest|Rom[âa]nia|Ilfov)\b/gi,'').replace(/\b\d{6}\b/g,'').replace(/\s*,\s*$/,'').replace(/\s{2,}/g,' ').trim()}
-async function sendBon(id){var iv=crypto.getRandomValues(new Uint8Array(12));
- var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify({cmd:'bon',id:id,at:Date.now()}))));
+async function sendBon(id,cmd){var iv=crypto.getRandomValues(new Uint8Array(12));
+ var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify({cmd:cmd||'bon',id:id,at:Date.now()}))));
  var all=new Uint8Array(12+ct.length);all.set(iv,0);all.set(ct,12);var b64=btoa(String.fromCharCode.apply(null,all));
  mqPub('c',b64);return fetch(RELAY+topic+'c',{method:'POST',body:b64}).catch(function(){})}
+// 07.12: cursa a fost trecută cash (oferta scria „numerar”), dar clientul a plătit cu cardul (ex. colet) → fără bon, din mașină
+var cardT=null;$('cardbar').onclick=function(){var b=$('cardbar');if(bonState!=='ready')return;
+ if(b.className!=='confirm'){b.className='confirm';b.textContent='Atinge din nou: card, FĂRĂ bon';clearTimeout(cardT);cardT=setTimeout(function(){b.className='';b.textContent='💳 A plătit cu cardul'},5000);return}
+ clearTimeout(cardT);b.className='';b.textContent='💳 A plătit cu cardul';bonState='sent';var bb=$('bonbar');bb.className='sent';bb.textContent='Se notează: plătită cu cardul…';b.style.display='none';
+ sendBon(bonId,'card').catch(function(){});clearTimeout(bonTimer);bonTimer=setTimeout(function(){if(bonState==='sent'){bonState='ready';draw()}},25000)};
 $('bonbar').onclick=function(){var b=$('bonbar');
  if(bonState==='ready'){bonState='confirm';b.className='confirm';b.textContent='Atinge din nou ca să scoți bonul';clearTimeout(bonTimer);bonTimer=setTimeout(function(){if(bonState==='confirm'){bonState='ready';draw()}},5000);return}
  if(bonState==='confirm'){bonState='sent';clearTimeout(bonTimer);b.className='sent';b.textContent='Se trimite la telefon…';
@@ -428,6 +435,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
   bonTimer=setTimeout(function(){bonState='';draw()},6000)}
  else if(bonState!=='res'&&bonState!=='confirm'&&bonState!=='sent'){
   if(bo){bonId=bo.id;bonState='ready';bb.style.display='block';bb.className='';bb.textContent='🧾 SCOATE BON · '+bo.p+' '+bo.a+' lei'}else{bonState='';bb.style.display='none'}}
+ $('cardbar').style.display=(bonState==='ready'||($('cardbar').className==='confirm'&&bonState!=='sent'&&bonState!=='res'))&&bb.style.display==='block'?'block':'none';
  tilesX(d,cf,t,live,ride);var vis=TILES.filter(function(i){return $(i).style.display!=='none'}).length;
  $('wrap').classList.toggle('many',vis>6&&vis<=9);$('wrap').classList.toggle('lots',vis>9);
  // temă și mărime
@@ -442,7 +450,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  // cursă cash: ecran mare cu suma de plată (pentru pasager) + bonul
  var cb=$('cashbox'),cashOn=cf.cash!==false&&!live&&((bo&&bonState!=='res')||(bonState==='res'&&br&&br.ok));
  if(cashOn){cb.style.display='flex';document.body.classList.add('cash');
-  if(bonState==='res'&&br&&br.ok){cb.className='done';$('cashamt').textContent='✓ Mulțumim!';$('cashsub').textContent='Bonul fiscal a fost emis · drum bun 🙂'}
+  if(bonState==='res'&&br&&br.ok){cb.className='done';var isCard=/cardul/.test(br.msg||'');$('cashamt').textContent=isCard?'💳 Plătită cu cardul':'✓ Mulțumim!';$('cashsub').textContent=isCard?'Fără bon fiscal · drum bun 🙂':'Bonul fiscal a fost emis · drum bun 🙂'}
   else if(bo){cb.className='';$('cashamt').textContent=bo.a+' lei';$('cashsub').textContent=bo.p+' · plata în numerar'}}
  else{cb.style.display='none';document.body.classList.remove('cash')}
  $('err').style.display=ride?'none':'block';$('chg').style.display=ride||layOn?'none':'block';
