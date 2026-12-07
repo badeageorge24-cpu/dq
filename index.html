@@ -293,8 +293,10 @@ function MqLite(url,tp,onMsg){var me=this,ws=null,buf=new Uint8Array(0),ping=0,r
  open()}
 // 05.12: MQTT rămâne pornit și în modul sigur / ultra-ușor (clientul e mic) – altfel ecranul nu se mai schimba: cursa, starea și restul vin doar pe MQTT. Ambele brokere – dacă unul cade, merge celălalt.
 function mqStart(){if(PREVIEW)return;mqOff=0;mqC.forEach(function(c){try{c.end(true)}catch(e){}});mqC=[];
- (LITE()?MQ.slice(0,1):MQ).forEach(function(u){try{mqC.push(new MqLite(u,'diq/'+topic,function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p)}}))}catch(e){}})}
-async function takeMq(b64){try{var d=await dec(b64);if(d&&d.z)d=await inflate(d.z);try{if(d.o)EV('ofertă');if(d.ride)EV('în cursă');else if(cur&&cur.ride)EV('cursă terminată');if(d.bon)EV('fereastră bon')}catch(e){}var at=Math.min(d.at||Date.now(),Date.now());if(at<=lastMsgAt)return;lastMsgAt=at;cur=d;curRecv=at;keepLast(d,at);draw()}catch(e){}}
+ // 07.12 (raport 61): în mașină (mod ușor) pagina asculta DOAR primul server MQTT – când acela nu livra, ecranul rămânea „acum 28 min”.
+ // Acum ascultă mereu pe amândouă (telefonul trimite pe amândouă).
+ MQ.forEach(function(u){try{mqC.push(new MqLite(u,'diq/'+topic,function(t,p){if(t==='diq/'+topic){EV('mesaj mqtt');takeMq(p)}}))}catch(e){}})}
+async function takeMq(b64){try{var d=await dec(b64);if(d&&d.z)d=await inflate(d.z);try{if(d.o)EV('ofertă');if(d.ride)EV('în cursă');else if(cur&&cur.ride)EV('cursă terminată');if(d.bon)EV('fereastră bon')}catch(e){}var at=Math.min(d.at||Date.now(),Date.now());if(at<=lastMsgAt)return;lastMsgAt=at;cur=d;curRecv=at;keepLast(d,at);draw()}catch(e){EV('mqtt necitibil')}}
 function mqPub(sub,b64){mqC.forEach(function(c){try{if(c.connected)c.publish('diq/'+topic+sub,b64)}catch(e){}})}
 async function poll(){try{var r=await fetch(RELAY+topic+'/json?poll=1&since=latest',{cache:'no-store'});var tx=await r.text();
  var ls=tx.trim().split('\n').filter(Boolean);if(ls.length)await take(JSON.parse(ls[ls.length-1]),false);else if(!cur)$('err').textContent='DRIVE IQ · conectat la releu · aștept prima ofertă / cursă din telefon'}catch(e){}}
@@ -469,6 +471,11 @@ function isDay(cf){var now=new Date();try{if(wx&&wx.daily&&wx.daily.sunrise){var
 function wxNeed(cf){return (cf.twx||cf.tk||cf.th==='auto')}
 function rainTxt(){try{var t=wx.hourly.time,pp=wx.hourly.precipitation_probability,now=Date.now();for(var i=0;i<t.length;i++){var ms=new Date(t[i]).getTime();if(ms>now&&ms<now+6*3600000&&pp[i]>=50){var h=new Date(ms);return '☔ ploaie de la '+('0'+h.getHours()).slice(-2)+':00'}}return 'fără ploaie în următoarele ore'}catch(e){return ''}}
 function KCOL(k){return k==='gold'?'#eab308':k==='green'?'#22c55e':k==='orange'?'#f97316':'#ef4444'}
+// 07.12: cererea de retrimitere duce și starea paginii (servere MQTT, ultimele evenimente) – ajunge în raportul „Am o problemă”
+async function sendWake(idle){var iv=crypto.getRandomValues(new Uint8Array(12));
+ var dg={idle:Math.round(idle/1000),mq:mqC.map(function(c){return c.connected?1:0}).join(''),ev:diqEvs.map(function(e){return e.x+'@'+e.s}).join(', '),err:errN,lite:LITE()?1:0,up:Math.round((Date.now()-bootAt)/1000),last:lastMsgAt?Math.round((Date.now()-lastMsgAt)/1000):-1};
+ var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify({cmd:'wake',id:Date.now(),at:Date.now(),d:dg}))));
+ var all=new Uint8Array(12+ct.length);all.set(iv,0);all.set(ct,12);var b64=btoa(String.fromCharCode.apply(null,all));mqPub('c',b64);return fetch(RELAY+topic+'c',{method:'POST',body:b64}).catch(function(){})}
 async function sendCmd(c){var iv=crypto.getRandomValues(new Uint8Array(12));
  var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify({cmd:c,id:Date.now(),at:Date.now()}))));
  var all=new Uint8Array(12+ct.length);all.set(iv,0);all.set(ct,12);var b64=btoa(String.fromCharCode.apply(null,all));mqPub('c',b64);return fetch(RELAY+topic+'c',{method:'POST',body:b64}).catch(function(){})}
@@ -952,7 +959,7 @@ setInterval(draw,1000);setInterval(function(){if(topic)poll()},30000);
 // 07.12: telefonul trimitea (MQTT conectat, „acum 9 s”), dar pagina nu mai primea nimic de o oră („acum 1 h”, bateria veche, bonul nu apărea).
 // Dacă pagina nu a primit nimic 90 s: cere telefonului să trimită și pe ntfy (comanda „wake”) și, după 2,5 min, se reconectează la MQTT.
 var wakeAt=0,mqRe=0;setInterval(function(){if(PREVIEW||!topic||!key)return;var n=Date.now(),idle=n-(curRecv||0);
- if(idle>90000&&n-wakeAt>60000){wakeAt=n;EV('cer retrimitere');try{sendCmd('wake')}catch(e){}}
+ if(idle>90000&&n-wakeAt>60000){wakeAt=n;EV('cer retrimitere');try{sendWake(idle)}catch(e){}}
  if(idle>150000&&n-mqRe>150000){mqRe=n;EV('reconectare mqtt');try{mqStart()}catch(e){};try{listen()}catch(e){}}},15000);
 // 30.11: „Browser s-a închis neașteptat” – browserul mașinii închide pagina când adună prea multă memorie în ore de mers.
 // Pagina se curăță singură: o reîncărcare scurtă la ~40 min, doar când NU e ofertă / bon pe ecran (codul rămâne ținut minte,
