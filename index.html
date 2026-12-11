@@ -328,7 +328,7 @@ function showMap(a1,a2){var box=$('mapbox');if(a1&&a2&&!window.L)needL();if(!win
    $('minfo').textContent='🟢 → 🔴 '+(rt.distance/1000).toFixed(1).replace('.',',')+' km · '+Math.round(rt.duration/60)+' min'})})
  .catch(function(){if(k===mapKey)$('minfo').textContent='adresa nu s-a găsit pe hartă'})}
 function ago(ms){var m=Math.round(ms/60000);return m<1?'acum':m<60?'acum '+m+' min':'acum '+Math.floor(m/60)+' h'}
-var mode0='',manual=false,fullMode='',bonState='',bonId=0,bonTimer=null,bonResShown=0;
+var mode0='',manual=(function(){try{var m=JSON.parse(localStorage.getItem('diqMan')||'0');return m&&Date.now()-m<8*3600000}catch(e){return false}})(),fullMode='',bonState='',bonId=0,bonTimer=null,bonResShown=0;
 function shortAddr(a){return(a||'').replace(/,?\s*(Bucure[șşs]ti|Bucharest|Rom[âa]nia|Ilfov)\b/gi,'').replace(/\b\d{6}\b/g,'').replace(/\s*,\s*$/,'').replace(/\s{2,}/g,' ').trim()}
 async function sendBon(id,cmd){var iv=crypto.getRandomValues(new Uint8Array(12));
  var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify({cmd:cmd||'bon',id:id,at:Date.now()}))));
@@ -348,7 +348,7 @@ function setFull(m){if(m==='clip')m='logo';/* 03.12: în locul clipului video ru
  f.style.display=m?'flex':'none';l.style.display=m==='logo'?'flex':'none';v.style.display=m==='clip'?'block':'none';$('wall').style.display=m==='wall'?'flex':'none';$('slide').style.display=m==='slides'?'block':'none';
  if(m==='clip'){var fb=function(){if(fullMode==='clip'&&(v.paused||v.currentTime<0.1)){v.style.display='none';l.style.display='flex'}};
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(fb)}catch(e){fb()}setTimeout(fb,4000)}else{try{v.pause()}catch(e){}}}
-$('bclip').onclick=function(){manual=!manual;draw()};$('full').onclick=function(){if(manual){manual=false;draw()}};document.addEventListener('click',function(e){try{if(manual&&e.target.closest&&e.target.closest('#promo')){manual=false;draw()}}catch(x){}});
+function setMan(v){manual=v;try{localStorage.setItem('diqMan',JSON.stringify(v?Date.now():0))}catch(e){}}$('bclip').onclick=function(){setMan(!manual);draw()};$('full').onclick=function(){if(manual){setMan(false);draw()}};document.addEventListener('click',function(e){try{if(manual&&e.target.closest&&e.target.closest('#promo')){setMan(false);draw()}}catch(x){}});
 var wx=null,wxAt=0,wxLoc='';
 function WXI(c){var w=WX[c.weather_code]||['🌡',''];if(c.is_day===0){if(c.weather_code===0)w=['🌙','senin'];else if(c.weather_code<=2)w=['☁',w[1]]}return w}
 var WX={0:['☀','senin'],1:['🌤','mai mult senin'],2:['⛅','parțial noros'],3:['☁','noros'],45:['🌫','ceață'],48:['🌫','ceață'],51:['🌦','burniță'],53:['🌦','burniță'],55:['🌧','burniță'],61:['🌦','ploaie slabă'],63:['🌧','ploaie'],65:['🌧','ploaie puternică'],66:['🌧','ploaie înghețată'],67:['🌧','ploaie înghețată'],71:['🌨','ninsoare slabă'],73:['🌨','ninsoare'],75:['❄','ninsoare puternică'],77:['🌨','ninsoare'],80:['🌦','averse'],81:['🌧','averse'],82:['⛈','averse puternice'],85:['🌨','averse de ninsoare'],86:['🌨','averse de ninsoare'],95:['⛈','furtună'],96:['⛈','furtună cu grindină'],99:['⛈','furtună cu grindină']};
@@ -408,7 +408,7 @@ function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:
 $('rclk').textContent=hm;$('rdat').textContent=dt;
  $('a').textContent=t.a;$('n').textContent=cN(t.n);$('ph').textContent=t.ph;$('w').textContent=t.w+' lucrate';$('g').textContent=t.g<0?'–':t.g+'%';
  var fix=wfix(cf),ride=!fix&&!!d.ride&&cf.ride&&cf.ride!=='normal';
- var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);
+ var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);/* 11.12: reclama pornită cu ▶ rulează și cât vin oferte / cursele – ofertele rămân pe telefon; atinge reclama ca s-o oprești */if(manual)live=false;
  var useB=live&&cf.ob!==false,obE=$('ob');if(obE)obE.style.display=useB?'block':'none';if(useB&&obE){try{obDraw(o,t,!ride||!!cf.rs)}catch(e){}}
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
  // 03.12: „Clipul de prezentare” = acum prezentarea DRIVE IQ pe tot ecranul (în locul clipului video mic)
@@ -443,7 +443,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  // temă și mărime
  var th=cf.th==='auto'?(isDay(cf)?'light':''):cf.th;document.body.className=(th?'th-'+th:'')+(cf.big?' big':'')+(hideM?' hidem':'')+(layOn?' lay':'')+(PREVIEW?' pv':'');
  // ecran complet: clip / logo (între oferte sau cu client), sau clipul pornit de mână cu 🎬; oferta are mereu prioritate
- if(d.pv&&!live){manual=false;mode0=d.pv}else mode0='';if(live){manual=false;$('qrbox').style.display='none';$('hello').style.display='none'}
+ if(d.pv&&!live){setMan(false);mode0=d.pv}else mode0='';if(live){$('qrbox').style.display='none';$('hello').style.display='none'}
  var mode=manual?'clip':(live?'':(ride?cf.ride:(cf.idle||'tiles')));
  if(localIdle&&load('diqIdleB')!==(cf.idle||'tiles')){localIdle='';save('diqIdle',null)}if(!live&&!manual&&localIdle&&!ride)mode=localIdle;if(layOn&&!live&&!ride)mode='';if(mode0)mode=mode0;if(mode==='slides'&&!slideN())mode=ride?'wall':'tiles';
  setFull(mode==='clip'||mode==='logo'||mode==='wall'||mode==='slides'?mode:'');
