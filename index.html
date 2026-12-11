@@ -584,9 +584,9 @@ function drawX(d,cf,t,live,ride,o,age){var x=d.x||{},now=Date.now(),since=now-cu
  var w=x.wait,wb=$('waitbar');if(cf.wait!==false&&w&&!live&&!fix){var el=w.ago+since,free=(w.free||3)*60000,cx=(w.cx||5)*60000;wb.style.display='block';
   wb.className=el>=cx?'cx':el>=free?'paid':'';wb.innerHTML='⏱ aștepți '+mmss(el)+' <small>· '+(el<free?'gratuit încă '+mmss(free-el):'plătit de '+mmss(el-free))+' · '+(el<cx?'anulare cu taxă peste '+mmss(cx-el):'poți anula cu taxă')+'</small>'}else wb.style.display='none';
  // T15 pauză
- var pz=cf.pz!==false&&x.pause&&!live&&!ride&&!fix;$('pausebox').style.display=pz?'flex':'none';if(pz){$('pzt').textContent=mmss(x.pause.ago+since);$('pzw').textContent='lucrat azi '+x.pause.w+(cf.rem?' · atinge ca să reiei tura':'')}
+ var proV=!!($('promo')&&$('promo').style.display==='block');/* 11.12: prezentarea (reclama) pornită – nu o mai acoperă ecranul de pauză / încărcare */var pz=cf.pz!==false&&x.pause&&!live&&!ride&&!fix&&!proV;$('pausebox').style.display=pz?'flex':'none';if(pz){$('pzt').textContent=mmss(x.pause.ago+since);$('pzw').textContent='lucrat azi '+x.pause.w+(cf.rem?' · atinge ca să reiei tura':'')}
  // T24 încărcare (pornit din 🔌)
- var cg=cf.chg!==false&&chgAt>0&&!live&&!ride&&!fix;if(chgAt&&now-chgAt>4*3600000){chgAt=0;save('diqChg',null)}$('chgbox').style.display=cg?'flex':'none';
+ var cg=cf.chg!==false&&chgAt>0&&!live&&!ride&&!fix&&!proV;if(chgAt&&now-chgAt>4*3600000){chgAt=0;save('diqChg',null)}$('chgbox').style.display=cg?'flex':'none';
  if(cg){$('cgt').textContent=mmss(now-chgAt);$('cga').textContent=t.a+' lei';$('cgk').textContent=t.km||'–';$('cgl').textContent=x.lkwh||'–'}
  // T11 confetti o dată pe zi
  var dk=new Date().toDateString();if(cf.conf!==false&&t.g>=100&&goalShown!==dk&&!ride){goalShown=dk;save('diqGoal',dk);confetti('🎉 Obiectiv atins'+(x.gv&&!hideM?': '+x.gv+' lei':'')+'!')}else if(t.g>=100&&goalShown!==dk){goalShown=dk;save('diqGoal',dk)}
