@@ -36,7 +36,7 @@ body.big .t .v{font-size:12vw}body.big .t .l{font-size:3.1vw}body.big .t .s{font
 #bonbar.confirm{background:#ca8a04;border-color:#fde68a}#bonbar.sent{background:#334155;border-color:#94a3b8}#bonbar.ok{background:#15803d}#bonbar.bad{background:#b91c1c;border-color:#fecaca}
 #cashbox{display:none;position:fixed;inset:0;z-index:940;background:radial-gradient(ellipse at 50% 30%,#14532d,#020617 75%);flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #cashbox .ct{font-size:3.4vw;font-weight:900;letter-spacing:.4vw;color:#bbf7d0}#cashamt{font-size:14vw;font-weight:900;line-height:1.05}#cashsub{font-size:2.8vw;color:#d1fae5;margin:.5vw 0 10vw}
-#cashbox.done{background:radial-gradient(ellipse at 50% 30%,#166534,#020617 75%)}#cashamt{white-space:nowrap}#cashbox.done .ct{display:none}#cashbox.done #cashamt{font-size:10vw}
+#cashtot{display:none;align-items:center;gap:1.6vw;font-size:3vw;font-weight:800;color:#e5e7eb;margin:-7vw 0 1vw}#cashtot input{width:16vw;font-size:4vw;font-weight:900;text-align:center;color:#fff;background:rgba(0,0,0,.35);border:.35vw solid rgba(250,204,21,.75);border-radius:1.6vw;padding:.6vw 1vw;font-family:inherit}#cashtot input::placeholder{color:#64748b;font-size:2.4vw}#cashtip{font-size:2.8vw;font-weight:900;color:#fde047;min-height:3.6vw;margin-bottom:6vw}#cashbox.done #cashtot,#cashbox.done #cashtip{display:none!important} body.cashtb #cashamt{font-size:10vw}body.cashtb #cashbox.done #cashamt{font-size:9vw}body.cashtb #bonbar{font-size:3.4vw!important;padding:1.4vw 4.5vw!important;bottom:2.6vw!important} body.cash #cardbar{bottom:auto;top:1vw;right:auto;left:1.5vw} body.cash #bonbar.ok,body.cash #bonbar.bad{font-size:2.8vw!important;white-space:normal;max-width:90vw;padding:1.2vw 3vw!important} #cashbox.done{background:radial-gradient(ellipse at 50% 30%,#166534,#020617 75%)}#cashamt{white-space:nowrap}#cashbox.done .ct{display:none}#cashbox.done #cashamt{font-size:10vw}
 body.cash #bonbar{font-size:4.4vw;padding:2vw 6vw;bottom:4vw}
 #chg{position:fixed;top:.6vw;right:1vw;color:#334155;font-size:1.5vw;background:none;border:0}
 
@@ -218,8 +218,7 @@ html.car #promo .plogo,html.car #promo .plogo::before{animation-play-state:runni
 </div><div id="err">DRIVE IQ · aștept telefonul…</div><button id="chg" style="display:none">schimbă codul</button>
 <div id="full"><video id="vid" src="clip.mp4" muted loop playsinline preload="none"></video><div id="wall"><div id="wbg"></div><canvas id="wcv"></canvas><div id="wgrid"></div></div><img id="slide" alt=""><div id="logo"><div class="bolt">⚡</div><div class="big">DRIVE IQ</div><div class="tag">asistentul șoferului de ridesharing</div></div></div>
 <button id="bclip" title="clipul de prezentare">🎬</button>
-<div id="cashbox"><div class="ct">💵 DE PLATĂ · NUMERAR</div><div id="cashamt">0,00 lei</div><div id="cashsub"></div></div>
-<button id="bonbar"></button><button id="cardbar">💳 A plătit cu cardul</button>
+<div id="cashbox"><div class="ct">💵 DE PLATĂ · NUMERAR</div><div id="cashamt">0,00 lei</div><div id="cashsub"></div><div id="cashtot"><span>💰 Am încasat în total:</span><input id="totin" inputmode="decimal" autocomplete="off" placeholder="opțional"><span>lei</span></div><div id="cashtip"></div></div> <button id="bonbar"></button><button id="cardbar">💳 A plătit cu cardul</button>
 <div id="waitbar"></div>
 <div class="ov" id="pausebox"><div class="l1">☕ PAUZĂ</div><div class="big" id="pzt">0:00</div><div class="l2" id="pzw"></div></div>
 <div class="ov" id="chgbox"><div class="l1">🔌 LA ÎNCĂRCARE</div><div class="big" id="cgt">0:00</div><div class="row3"><div>azi<b class="money" id="cga">–</b></div><div>km azi<b id="cgk">–</b></div><div>lei / kWh<b class="money" id="cgl">–</b></div></div><div class="x">atinge ecranul ca să închizi</div></div>
@@ -328,10 +327,16 @@ function showMap(a1,a2){var box=$('mapbox');if(a1&&a2&&!window.L)needL();if(!win
    $('minfo').textContent='🟢 → 🔴 '+(rt.distance/1000).toFixed(1).replace('.',',')+' km · '+Math.round(rt.duration/60)+' min'})})
  .catch(function(){if(k===mapKey)$('minfo').textContent='adresa nu s-a găsit pe hartă'})}
 function ago(ms){var m=Math.round(ms/60000);return m<1?'acum':m<60?'acum '+m+' min':'acum '+Math.floor(m/60)+' h'}
-var mode0='',manual=(function(){try{var m=JSON.parse(localStorage.getItem('diqMan')||'0');return m&&Date.now()-m<8*3600000}catch(e){return false}})(),fullMode='',bonState='',bonId=0,bonTimer=null,bonResShown=0;
+var mode0='',manual=(function(){try{var m=JSON.parse(localStorage.getItem('diqMan')||'0');return m&&Date.now()-m<8*3600000}catch(e){return false}})(),fullMode='',bonState='',bonId=0,bonTimer=null,bonResShown=0,totFor=0,bonDemo=false;
+function totNum(t){var v=parseFloat(String(t||'').replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0}
+function totVal(){var el=document.getElementById('totin');if(!el||totFor!==bonId)return 0;var v=totNum(el.value);return v>0&&v<100000?v:0}
+function totShow(){var el=document.getElementById('totin'),tp=document.getElementById('cashtip');if(!el||!tp)return;var a=totNum(cur&&cur.bon&&cur.bon.a),v=totNum(el.value);
+ if(!el.value){tp.textContent='';return}var tip=Math.round((v-a)*100)/100,f=function(x){return x.toFixed(2).replace('.',',')};
+ tp.textContent=v<a-0.004?'Suma e mai mică decât cursa – fără bacșiș':tip>0.004?'💰 Bacșiș: '+f(tip)+' lei · pe bon: '+f(a)+' lei':'Fără bacșiș'}
+(function(go){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})(function(){var el=document.getElementById('totin');if(!el)return;['click','touchstart','mousedown'].forEach(function(ev){el.addEventListener(ev,function(e){e.stopPropagation()})});
+ el.addEventListener('input',totShow);el.addEventListener('keydown',function(e){if(e.key==='Enter')el.blur()})});
 function shortAddr(a){return(a||'').replace(/,?\s*(Bucure[șşs]ti|Bucharest|Rom[âa]nia|Ilfov)\b/gi,'').replace(/\b\d{6}\b/g,'').replace(/\s*,\s*$/,'').replace(/\s{2,}/g,' ').trim()}
-async function sendBon(id,cmd){var iv=crypto.getRandomValues(new Uint8Array(12));
- var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify({cmd:cmd||'bon',id:id,at:Date.now()}))));
+async function sendBon(id,cmd,tot){var iv=crypto.getRandomValues(new Uint8Array(12));var pl={cmd:cmd||'bon',id:id,at:Date.now()};if(tot>0)pl.tot=tot;/* 27.12: totalul încasat – telefonul îl folosește DOAR pentru bacșiș; pe bon iese suma cursei */  var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify(pl))));
  var all=new Uint8Array(12+ct.length);all.set(iv,0);all.set(ct,12);var b64=btoa(String.fromCharCode.apply(null,all));
  mqPub('c',b64);return fetch(RELAY+topic+'c',{method:'POST',body:b64}).catch(function(){})}
 // 07.12: cursa a fost trecută cash (oferta scria „numerar”), dar clientul a plătit cu cardul (ex. colet) → fără bon, din mașină
@@ -341,8 +346,7 @@ var cardT=null;$('cardbar').onclick=function(){var b=$('cardbar');if(bonState!==
  sendBon(bonId,'card').catch(function(){});clearTimeout(bonTimer);bonTimer=setTimeout(function(){if(bonState==='sent'){bonState='ready';draw()}},25000)};
 $('bonbar').onclick=function(){var b=$('bonbar');
  if(bonState==='ready'){bonState='confirm';b.className='confirm';b.textContent='Atinge din nou ca să scoți bonul';clearTimeout(bonTimer);bonTimer=setTimeout(function(){if(bonState==='confirm'){bonState='ready';draw()}},5000);return}
- if(bonState==='confirm'){bonState='sent';clearTimeout(bonTimer);b.className='sent';b.textContent='Se trimite la telefon…';
-  sendBon(bonId).then(function(){b.textContent='Telefonul scoate bonul…'}).catch(function(){bonState='ready';b.className='bad';b.textContent='Nu am putut trimite – încearcă din nou'});
+ if(bonState==='confirm'){bonState='sent';clearTimeout(bonTimer);b.className='sent';b.textContent='Se trimite la telefon…';  sendBon(bonId,'bon',totVal()).then(function(){b.textContent=totFor===bonId&&bonDemo?'Se trimite proba…':'Telefonul scoate bonul…'}).catch(function(){bonState='ready';b.className='bad';b.textContent='Nu am putut trimite – încearcă din nou'});
   bonTimer=setTimeout(function(){if(bonState==='sent'){bonState='ready';draw()}},25000)}};
 function setFull(m){if(m==='clip')m='logo';/* 03.12: în locul clipului video rulează prezentarea DRIVE IQ peste */if(m===fullMode)return;fullMode=m;var f=$('full'),v=$('vid'),l=$('logo');
  f.style.display=m?'flex':'none';l.style.display=m==='logo'?'flex':'none';v.style.display=m==='clip'?'block':'none';$('wall').style.display=m==='wall'?'flex':'none';$('slide').style.display=m==='slides'?'block':'none';
@@ -433,7 +437,7 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  if(live&&cf.addr!==false&&o.a1&&o.a2){$('oaddr').style.display='block';$('oa1').textContent='🟢 '+shortAddr(o.a1);$('oa2').textContent='🔴 '+shortAddr(o.a2)}else $('oaddr').style.display='none';
  // T17: SCOATE BON din Tesla
  var bb=$('bonbar'),bo=d.bon,br=d.bonRes;
- if(br&&br.at!==bonResShown&&(Date.now()-curRecv)<15000){bonResShown=br.at;bonState='res';clearTimeout(bonTimer);bb.style.display='block';bb.className=br.ok?'ok':'bad';bb.textContent=(br.ok?'✓ ':'✕ ')+(br.msg||'');
+ if(br&&br.at!==bonResShown&&(Date.now()-curRecv)<15000){bonResShown=br.at;bonState='res';clearTimeout(bonTimer);bb.style.display='block';bb.className=br.ok?'ok':'bad';bb.textContent=/^Prob/.test(br.msg||'')?'✓ Probă: niciun bon real, nimic notat':(br.ok?'✓ ':'✕ ')+(br.msg||'');
   bonTimer=setTimeout(function(){bonState='';draw()},6000)}
  else if(bonState!=='res'&&bonState!=='confirm'&&bonState!=='sent'){
   if(bo){bonId=bo.id;bonState='ready';bb.style.display='block';bb.className='';bb.textContent='🧾 SCOATE BON · '+bo.p+' '+bo.a+' lei'}else{bonState='';bb.style.display='none'}}
@@ -452,9 +456,9 @@ $('rclk').textContent=hm;$('rdat').textContent=dt;
  // cursă cash: ecran mare cu suma de plată (pentru pasager) + bonul
  var cb=$('cashbox'),cashOn=cf.cash!==false&&!live&&((bo&&bonState!=='res')||(bonState==='res'&&br&&br.ok));
  if(cashOn){cb.style.display='flex';document.body.classList.add('cash');
-  if(bonState==='res'&&br&&br.ok){cb.className='done';var isCard=/cardul/.test(br.msg||'');$('cashamt').textContent=isCard?'💳 Plătită cu cardul':'✓ Mulțumim!';$('cashsub').textContent=isCard?'Fără bon fiscal · drum bun 🙂':'Bonul fiscal a fost emis · drum bun 🙂'}
-  else if(bo){cb.className='';$('cashamt').textContent=bo.a+' lei';$('cashsub').textContent=bo.p+' · plata în numerar'}}
- else{cb.style.display='none';document.body.classList.remove('cash')}
+  if(bonState==='res'&&br&&br.ok){cb.className='done';var isCard=/cardul/.test(br.msg||'');$('cashamt').textContent=/^Prob/.test(br.msg||'')?'✓ Probă reușită':isCard?'💳 Plătită cu cardul':'✓ Mulțumim!';$('cashsub').textContent=/^Prob/.test(br.msg||'')?br.msg:isCard?'Fără bon fiscal · drum bun 🙂':'Bonul fiscal a fost emis · drum bun 🙂'}   else if(bo){cb.className='';$('cashamt').textContent=bo.a+' lei';$('cashsub').textContent=bo.demo?'PROBĂ · nu se scoate bon real, nu se notează nimic':(bo.tb?'se bate pe bon · ':'')+bo.p+' · plata în numerar';
+    bonDemo=!!bo.demo;var tt=$('cashtot');if(bo.tb){if(totFor!==bo.id){totFor=bo.id;$('totin').value='';totShow()}tt.style.display='flex'}else{tt.style.display='none';$('cashtip').textContent=''}document.body.classList.toggle('cashtb',!!bo.tb)}}
+ else{cb.style.display='none';document.body.classList.remove('cash');document.body.classList.remove('cashtb')}
  $('err').style.display=ride?'none':'block';$('chg').style.display=ride||layOn?'none':'block';
  $('err').textContent='DRIVE IQ · prin internet, criptat · actualizat '+ago(now-curRecv)}
 // ===== T1–T25 =====
