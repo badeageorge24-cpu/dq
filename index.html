@@ -408,7 +408,7 @@ function draw(){if(!cur)return;var d=cur,t=d.t,now=Date.now(),cf=d.cfg||{a:1,ph:
 $('rclk').textContent=hm;$('rdat').textContent=dt;
  $('a').textContent=t.a;$('n').textContent=cN(t.n);$('ph').textContent=t.ph;$('w').textContent=t.w+' lucrate';$('g').textContent=t.g<0?'–':t.g+'%';
  var fix=wfix(cf),ride=!fix&&!!d.ride&&cf.ride&&cf.ride!=='normal';
- var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000)&&!(fix&&cf.wfo===false);/* 11.12: reclama pornită cu ▶ rulează și cât vin oferte / cursele – ofertele rămân pe telefon; atinge reclama ca s-o oprești */if(manual)live=false;
+ var o=d.o,box=$('offer'),age=(d.oa||0)+(now-curRecv),live=o&&age<Math.max(20000,((o&&o.ttl)||15)*1000+6000+(/PROB/.test(String(o.p||''))?30000:0))&&!(fix&&cf.wfo===false);/* 27.12: oferta de probă pleacă din telefon cu vârsta de 30 s – fără asta nu apărea deloc *//* 11.12: reclama pornită cu ▶ rulează și cât vin oferte / cursele – ofertele rămân pe telefon; atinge reclama ca s-o oprești */if(manual)live=false;
  var useB=live&&cf.ob!==false,obE=$('ob');if(obE)obE.style.display=useB?'block':'none';if(useB&&obE){try{obDraw(o,t,!ride||!!cf.rs)}catch(e){}}
  // prezentarea nu acoperă previzualizarea din telefon, aranjarea căsuțelor, clipul pornit de mână sau ecranul ales cu 🖼
  // 03.12: „Clipul de prezentare” = acum prezentarea DRIVE IQ pe tot ecranul (în locul clipului video mic)
@@ -968,7 +968,7 @@ var bootAt=Date.now(),errN=0;function LITE(){return document.documentElement.cla
 setInterval(function(){if(PREVIEW||!topic)return;try{
  // 03.12: oferta veche din ultimul mesaj (fără mesaj de „a dispărut”) nu mai blochează curățarea; bonul în așteptare o amână cel mult o dată;
  // fără cod ținut minte (localStorage blocat) nu reîncărcăm – altfel pagina ar cere codul din nou
- var o=cur&&cur.o,oLive=!!o&&((cur.oa||0)+(Date.now()-curRecv))<Math.max(20000,((o.ttl)||15)*1000+6000),lim=(LITE()?8:40)*60000,up=Date.now()-bootAt;
+ var o=cur&&cur.o,oLive=!!o&&((cur.oa||0)+(Date.now()-curRecv))<Math.max(20000,((o.ttl)||15)*1000+6000+(/PROB/.test(String(o.p||''))?30000:0)),lim=(LITE()?8:40)*60000,up=Date.now()-bootAt;
  var busy=oLive||bonState==='confirm'||bonState==='sent'||bonState==='res'||(document.hidden===false&&$('qrbox').style.display==='flex')||(!!((cur&&cur.bon)||bonState)&&up<2*lim)||load('diq')!==code;
  var pm=performance&&performance.memory,mem=pm&&pm.jsHeapSizeLimit?pm.usedJSHeapSize/pm.jsHeapSizeLimit:0;
  if(!busy&&(up>lim||mem>(LITE()?.35:.45)||errN>40)){save('diqRl',String(Date.now()));location.reload()}}catch(e){}},60000);
